@@ -1,0 +1,205 @@
+import type { FormField } from "@/components/common/FormDialog";
+import type { BookingStatus, BookingType, DeliveryStatus, PaymentStatus, ServicePackage } from "@/types";
+
+export const EVENT_TYPES = ["Wedding", "Pre-Wedding", "Maternity", "Birthday", "Corporate", "Baby Shoot"];
+
+export const BOOKING_STATUSES: BookingStatus[] = [
+  "Enquiry",
+  "Awaiting Confirmation",
+  "Confirmed",
+  "In Progress",
+  "Completed",
+  "Cancelled",
+];
+
+export function bookingNeedsClientPayment(status: string) {
+  return status === "Confirmed" || status === "In Progress" || status === "Completed";
+}
+export const BOOKING_ASSIGNMENT_STATUSES: BookingStatus[] = ["Confirmed", "Completed"];
+
+export function bookingNeedsAssignments(status: string) {
+  return BOOKING_ASSIGNMENT_STATUSES.includes(status as BookingStatus);
+}
+
+export function bookingNeedsDelivery(status: string) {
+  return status === "Completed";
+}
+export const BOOKING_TYPES: BookingType[] = ["Own", "Exposing"];
+export const PAYMENT_STATUSES: PaymentStatus[] = ["Paid", "Partial", "Pending", "Overdue"];
+export const DELIVERY_STATUSES: DeliveryStatus[] = ["Queued", "Editing", "Review", "Delivered"];
+export const TEAM_STATUSES = ["Available", "On Shoot", "On Leave"];
+export const ASSIGNMENT_STATUSES = ["Scheduled", "In Progress", "Done"];
+export const ENQUIRY_STATUSES = ["New", "Follow-up", "Converted", "Lost"];
+export const TEAM_ROLES = ["Studio Admin", "Manager", "Photographer", "Videographer", "Editor"];
+export const PACKAGE_CATEGORIES = ["Service", "Package"];
+export const PORTFOLIO_CATEGORIES = ["Wedding", "Destination", "Baby", "Maternity", "Couple"];
+export const FEATURED_STATUSES = ["Featured", "Regular"];
+export const ACTIVE_STATUSES = ["Active", "Inactive"];
+export const ENQUIRY_SOURCES = ["Instagram", "Website", "Referral", "WhatsApp", "Walk-in"];
+
+export function packageChoicesByEvent(packages: ServicePackage[]) {
+  const options: Record<string, string[]> = {};
+  const prices: Record<string, Record<string, string>> = {};
+  for (const item of packages) {
+    if (!item.active) continue;
+    if (!options[item.event_type]) options[item.event_type] = [];
+    options[item.event_type].push(item.name);
+    prices[item.name] = { amount: String(item.price) };
+  }
+  return { options, prices };
+}
+
+export function getBookingFields(
+  teamNames: string[],
+  packages: ServicePackage[] = [],
+  clientNames: string[] = [],
+  settings: { lockClient?: boolean; onAddClient?: (query: string) => void } = {},
+): FormField[] {
+  const { options, prices } = packageChoicesByEvent(packages);
+  return [
+    {
+      name: "client_name",
+      label: "Client name",
+      type: "autocomplete",
+      options: clientNames,
+      required: true,
+      disabled: settings.lockClient,
+      helperText: settings.lockClient ? "Client cannot be changed on an existing booking." : undefined,
+      onAdd: settings.lockClient ? undefined : settings.onAddClient,
+    },
+    { name: "event_type", label: "Event type", type: "select", options: EVENT_TYPES, required: true },
+    { name: "event_dates", label: "Event dates", type: "dates", required: true },
+    { name: "venue", label: "Venue", required: true },
+    {
+      name: "package_name",
+      label: "Package",
+      type: "select",
+      required: true,
+      optionsFrom: { field: "event_type", options },
+      fillFields: prices,
+    },
+    { name: "amount", label: "Amount", type: "number", required: true },
+    { name: "booking_type", label: "Booking type", type: "select", options: BOOKING_TYPES, required: true },
+    {
+      name: "referred_by",
+      label: "Referred by",
+      type: "select",
+      options: teamNames,
+      required: true,
+      showWhen: { field: "booking_type", equals: "Exposing" },
+    },
+    { name: "status", label: "Status", type: "select", options: BOOKING_STATUSES, required: true },
+  ];
+}
+
+export const clientFields: FormField[] = [
+  { name: "name", label: "Full name", required: true },
+  { name: "email", label: "Email", required: true },
+  { name: "phone", label: "Phone", required: true },
+  { name: "venue", label: "Venue", required: true },
+  { name: "events", label: "Events", type: "number" },
+];
+
+export const serviceFields: FormField[] = [
+  { name: "name", label: "Name", required: true },
+  { name: "category", label: "Type", type: "select", options: PACKAGE_CATEGORIES, required: true },
+  { name: "event_type", label: "Event type", type: "select", options: EVENT_TYPES, required: true },
+  { name: "duration", label: "Duration", required: true },
+  { name: "price", label: "Price", type: "number", required: true },
+  { name: "active", label: "Status", type: "select", options: ACTIVE_STATUSES, required: true },
+];
+
+export const teamFields: FormField[] = [
+  { name: "name", label: "Name", required: true },
+  { name: "role", label: "Role", type: "select", options: TEAM_ROLES, required: true },
+  { name: "email", label: "Email", required: true },
+  { name: "phone", label: "Phone", required: true },
+  { name: "per_day_charge", label: "Per day charges", type: "number", required: true },
+  { name: "per_hour_charge", label: "Per hour charges", type: "number", required: true },
+  { name: "status", label: "Status", type: "select", options: TEAM_STATUSES, required: true },
+];
+
+export function getAssignmentFields(teamNames: string[]): FormField[] {
+  return [
+    { name: "booking_code", label: "Booking code", required: true },
+    { name: "event_type", label: "Event type", type: "select", options: EVENT_TYPES, required: true },
+    { name: "event_date", label: "Event date", type: "date", required: true },
+    { name: "member_name", label: "Assigned to", type: "select", options: teamNames, required: true },
+    { name: "role", label: "Role", required: true },
+    { name: "location", label: "Location", required: true },
+    { name: "status", label: "Status", type: "select", options: ASSIGNMENT_STATUSES, required: true },
+  ];
+}
+
+export const paymentFields: FormField[] = [
+  { name: "client_name", label: "Client name", disabled: true },
+  { name: "booking_code", label: "Booking code", disabled: true },
+  { name: "amount", label: "Amount", type: "number", disabled: true },
+  { name: "paid", label: "Collected", type: "number", required: true },
+  { name: "due_date", label: "Due date", type: "date", required: true },
+  { name: "status", label: "Status", type: "select", options: PAYMENT_STATUSES, required: true },
+];
+
+export const teamPaymentFields: FormField[] = [
+  { name: "member_name", label: "Team member", disabled: true },
+  { name: "booking_code", label: "Booking code", disabled: true },
+  { name: "event_date", label: "Event date", type: "date", disabled: true },
+  { name: "basis", label: "Pay basis", disabled: true },
+  { name: "amount", label: "Amount", type: "number", disabled: true },
+  { name: "paid", label: "Paid", type: "number", required: true },
+  { name: "due_date", label: "Due date", type: "date", required: true },
+  { name: "status", label: "Status", type: "select", options: PAYMENT_STATUSES, required: true },
+];
+
+export const deliveryFields: FormField[] = [
+  { name: "booking_code", label: "Booking code", required: true },
+  { name: "client_name", label: "Client name", required: true },
+  { name: "items", label: "Deliverables", type: "textarea", required: true },
+  { name: "editor", label: "Editor", required: true },
+  { name: "due_date", label: "Due date", type: "date", required: true },
+  { name: "status", label: "Status", type: "select", options: DELIVERY_STATUSES, required: true },
+];
+
+export const portfolioFields: FormField[] = [
+  { name: "title", label: "Title", required: true },
+  { name: "category", label: "Category", type: "select", options: PORTFOLIO_CATEGORIES, required: true },
+  { name: "shots", label: "Shots", type: "number", required: true },
+  { name: "featured", label: "Status", type: "select", options: FEATURED_STATUSES, required: true },
+];
+
+export function getEnquiryFields(teamNames: string[], packages: ServicePackage[] = []): FormField[] {
+  const { options, prices } = packageChoicesByEvent(packages);
+  return [
+    { name: "name", label: "Client name", required: true },
+    { name: "phone", label: "Phone", required: true },
+    { name: "email", label: "Email", required: true },
+    { name: "event_type", label: "Event type", type: "select", options: EVENT_TYPES, required: true },
+    { name: "event_dates", label: "Event dates", type: "dates", required: true },
+    { name: "venue", label: "Venue", required: true },
+    {
+      name: "package_name",
+      label: "Package",
+      type: "select",
+      required: true,
+      optionsFrom: { field: "event_type", options },
+      fillFields: prices,
+    },
+    { name: "amount", label: "Amount", type: "number", required: true },
+    { name: "booking_type", label: "Booking type", type: "select", options: BOOKING_TYPES, required: true },
+    {
+      name: "referred_by",
+      label: "Referred by",
+      type: "select",
+      options: teamNames,
+      required: true,
+      showWhen: { field: "booking_type", equals: "Exposing" },
+    },
+    { name: "source", label: "Source", type: "select", options: ENQUIRY_SOURCES, required: true },
+    { name: "status", label: "Status", type: "select", options: ENQUIRY_STATUSES, required: true },
+  ];
+}
+
+export function num(value: string, fallback = 0) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : fallback;
+}

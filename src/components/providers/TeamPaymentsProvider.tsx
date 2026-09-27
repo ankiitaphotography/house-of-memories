@@ -1,0 +1,120 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useAssignments } from "@/components/providers/AssignmentsProvider";
+import { useBookings } from "@/components/providers/BookingsProvider";
+import { useServices } from "@/components/providers/ServicesProvider";
+import { useTeam } from "@/components/providers/TeamProvider";
+import { teamPayments as seed } from "@/data/dummy";
+import { teamChargeForAssignment } from "@/lib/charges";
+import { appendPaidHistory, paymentStatusFromPaid, payoutKey } from "@/lib/paymentHistory";
+import type { TeamPayment } from "@/types";
+
+interface TeamPaymentsContextValue {
+  rows: TeamPayment[];
+  updateRow: (id: number, patch: Partial<TeamPayment>) => void;
+}
+
+const TeamPaymentsContext = createContext<TeamPaymentsContextValue | undefined>(undefined);
+
+function nextPayoutNo(rows: TeamPayment[]) {
+  const max = rows.reduce((highest, row) => {
+    const value = Number(row.payout_no.replace(/\D/g, ""));
+    return Number.isFinite(value) ? Math.max(highest, value) : highest;
+  }, 500);
+  return `PAY-${max + 1}`;
+}
+
+function withHistory(rows: TeamPayment[]) {
+  return rows.map((row) => ({ ...row, history: row.history ?? [] }));
+}
+
+export function TeamPaymentsProvider({ children }: { children: React.ReactNode }) {
+  const { rows: assignments } = useAssignments();
+  const { rows: bookings } = useBookings();
+  const { rows: packages } = useServices();
+  const { rows: team } = useTeam();
+  const [rows, setRows] = useState<TeamPayment[]>(() => withHistory(seed));
+
+  useEffect(() => {
+    setRows((prev) => {
+      const assignmentKeys = new Set(assignments.map((row) => payoutKey(row)));
+      let next = prev.filter((row) => assignmentKeys.has(payoutKey(row)));
+      let changed = next.length !== prev.length;
+
+      next = next.map((row) => {
+        const assignment = assignments.find((item) => payoutKey(item) === payoutKey(row));
+        if (!assignment) return row;
+        const charge = teamChargeForAssignment(assignment, bookings, packages, team);
+        if (row.amount === charge.amount && row.basis === charge.basis) return row;
+        changed = true;
+        return {
+          ...row,
+          basis: charge.basis,
+          amount: charge.amount,
+          status: paymentStatusFromPaid(charge.amount, row.paid, row.due_date),
+        };
+      });
+
+      const existingKeys = new Set(next.map((row) => payoutKey(row)));
+      const created: TeamPayment[] = [];
+      let nextId = Math.max(0, ...next.map((row) => row.id));
+      let payoutCursor = next;
+
+      for (const assignment of assignments) {
+        if (existingKeys.has(payoutKey(assignment))) continue;
+        const charge = teamChargeForAssignment(assignment, bookings, packages, team);
+        nextId += 1;
+        payoutCursor = [...created, ...next];
+        created.push({
+          id: nextId,
+          payout_no: nextPayoutNo(payoutCursor),
+          member_name: assignment.member_name,
+          booking_code: assignment.booking_code,
+          event_date: assignment.event_date,
+          basis: charge.basis,
+          amount: charge.amount,
+          paid: 0,
+          status: paymentStatusFromPaid(charge.amount, 0, assignment.event_date),
+          due_date: assignment.event_date,
+          history: [],
+        });
+        changed = true;
+      }
+
+      return changed ? [...created, ...next] : prev;
+    });
+  }, [assignments, bookings, packages, team]);
+
+  const updateRow = useCallback((id: number, patch: Partial<TeamPayment>) => {
+    setRows((prev) =>
+      prev.map((row) => {
+        if (row.id !== id) return row;
+        const paid = patch.paid ?? row.paid;
+        const dueDate = patch.due_date ?? row.due_date;
+        const amount = patch.amount ?? row.amount;
+        return {
+          ...row,
+          ...patch,
+          paid,
+          due_date: dueDate,
+          amount,
+          history: appendPaidHistory(row.history, row.paid, paid),
+          status: patch.status ?? paymentStatusFromPaid(amount, paid, dueDate),
+        };
+      }),
+    );
+  }, []);
+
+  const value = useMemo(() => ({ rows, updateRow }), [rows, updateRow]);
+
+  return <TeamPaymentsContext.Provider value={value}>{children}</TeamPaymentsContext.Provider>;
+}
+
+export function useTeamPayments() {
+  const ctx = useContext(TeamPaymentsContext);
+  if (!ctx) {
+    throw new Error("useTeamPayments must be used within TeamPaymentsProvider");
+  }
+  return ctx;
+}
