@@ -10,6 +10,7 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { WebsiteFooter } from "@/components/website/WebsiteFooter";
 import { websiteNav } from "@/data/website";
@@ -103,7 +104,15 @@ export function WebsiteChrome({ children }: { children: React.ReactNode }) {
         </Stack>
       </Drawer>
 
-      <Box sx={{ flex: 1 }}>{children}</Box>
+      <Box
+        component={motion.div}
+        initial={{ opacity: 0, y: 16 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+        sx={{ flex: 1 }}
+      >
+        {children}
+      </Box>
       <WebsiteFooter />
     </Box>
   );

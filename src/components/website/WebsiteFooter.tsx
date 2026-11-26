@@ -6,6 +6,7 @@ import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { ScrollToTopButton } from "@/components/website/ScrollToTopButton";
 import { websiteContact, websiteNav } from "@/data/website";
 
 const ink = "#141414";
@@ -56,6 +57,7 @@ export function WebsiteFooter() {
       <Typography align="center" variant="caption" sx={{ display: "block", mt: 4, opacity: 0.55 }}>
         © {new Date().getFullYear()} House of Memories. All rights reserved.
       </Typography>
+      <ScrollToTopButton />
     </Box>
   );
 }

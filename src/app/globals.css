@@ -94,3 +94,29 @@ a {
   right: 18%;
   animation-delay: -5s;
 }
+
+@keyframes hom-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.hom-specialties-track {
+  display: flex;
+  width: max-content;
+  gap: 0;
+  animation: hom-marquee 36s linear infinite;
+}
+
+.hom-specialties-track:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hom-specialties-track {
+    animation: none;
+  }
+}
