@@ -101,7 +101,7 @@ export default function OfferingEventDetailPage() {
             <Typography color="text.secondary" sx={{ mb: 1 }}>
               {event.description}
             </Typography>
-            <Stack direction="row" spacing={0.75} useFlexGap flexWrap="wrap">
+            <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
               <Chip size="small" label={event.active ? "Active" : "Inactive"} color={event.active ? "success" : "default"} />
               <Chip size="small" label={`${eventTiers.length} packages`} />
               <Chip size="small" label={`${rows.length} compare rows`} />
