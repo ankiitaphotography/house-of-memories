@@ -8,19 +8,15 @@ import ChildCareRoundedIcon from "@mui/icons-material/ChildCareRounded";
 import DiamondRoundedIcon from "@mui/icons-material/DiamondRounded";
 import FavoriteBorderRoundedIcon from "@mui/icons-material/FavoriteBorderRounded";
 import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
-import MenuRoundedIcon from "@mui/icons-material/MenuRounded";
 import MicRoundedIcon from "@mui/icons-material/MicRounded";
 import ParkRoundedIcon from "@mui/icons-material/ParkRounded";
-import PhotoCameraRoundedIcon from "@mui/icons-material/PhotoCameraRounded";
 import PlayCircleOutlineRoundedIcon from "@mui/icons-material/PlayCircleOutlineRounded";
 import SpaRoundedIcon from "@mui/icons-material/SpaRounded";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import ToysRoundedIcon from "@mui/icons-material/ToysRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
-import Drawer from "@mui/material/Drawer";
 import Grid from "@mui/material/Grid";
-import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
@@ -28,14 +24,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
-import { useAuth } from "@/components/providers/AuthProvider";
 import { Reveal } from "@/components/website/Reveal";
 import { WebsiteFooter } from "@/components/website/WebsiteFooter";
+import { WebsiteHeader } from "@/components/website/WebsiteHeader";
 import {
   websiteAbout,
   websiteContact,
   websiteHero,
-  websiteNav,
   websitePackages,
   websiteReviews,
   websiteServices,
@@ -76,8 +71,6 @@ function Photo({ src, alt, sx }: { src: string; alt: string; sx?: object }) {
 
 export function MarketingHome() {
   const { notify } = useFeedback();
-  const { user } = useAuth();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [form, setForm] = useState({ name: "", email: "", phone: "", event: "Wedding", message: "" });
 
   const sendEnquiry = (event: React.FormEvent) => {
@@ -87,80 +80,8 @@ export function MarketingHome() {
   };
 
   return (
-    <Box sx={{ bgcolor: cream, color: ink, minHeight: "100dvh", overflowX: "hidden", display: "flex", flexDirection: "column" }}>
-      <Box
-        component="header"
-        sx={{
-          position: "sticky",
-          top: 0,
-          zIndex: 20,
-          bgcolor: "rgba(246,241,232,0.94)",
-          backdropFilter: "blur(10px)",
-          borderBottom: "1px solid rgba(20,20,20,0.06)",
-        }}
-      >
-        <Stack
-          direction="row"
-          sx={{
-            maxWidth: 1200,
-            mx: "auto",
-            px: { xs: 1.5, md: 3 },
-            py: 1.25,
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 1,
-            minWidth: 0,
-          }}
-        >
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center", minWidth: 0 }}>
-            <PhotoCameraRoundedIcon sx={{ fontSize: 22, flexShrink: 0 }} />
-            <Box sx={{ minWidth: 0 }}>
-              <Typography noWrap sx={{ fontFamily: serif, fontWeight: 700, lineHeight: 1.1, fontSize: { xs: 15, sm: 18 } }}>
-                House of Memories
-              </Typography>
-              <Typography sx={{ fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: "text.secondary" }}>
-                Photography
-              </Typography>
-            </Box>
-          </Stack>
-          <Stack direction="row" spacing={2.5} sx={{ display: { xs: "none", lg: "flex" }, alignItems: "center" }}>
-            {websiteNav.map((item) => (
-              <Box key={item.href} component="a" href={item.href} sx={{ fontSize: 14, fontWeight: 600, color: ink }}>
-                {item.label}
-              </Box>
-            ))}
-          </Stack>
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-            <Button
-              component={Link}
-              href={user ? "/dashboard" : "/login"}
-              size="small"
-              sx={{ display: { xs: "none", sm: "inline-flex" }, color: ink }}
-            >
-              {user ? "Studio" : "Studio login"}
-            </Button>
-            <Button href="#contact" variant="contained" sx={{ bgcolor: ink, px: { xs: 1.25, sm: 2 }, minWidth: 0, "&:hover": { bgcolor: "#000" } }}>
-              Book now
-            </Button>
-            <IconButton sx={{ display: { lg: "none" } }} onClick={() => setMenuOpen(true)} aria-label="Open menu">
-              <MenuRoundedIcon />
-            </IconButton>
-          </Stack>
-        </Stack>
-      </Box>
-
-      <Drawer anchor="right" open={menuOpen} onClose={() => setMenuOpen(false)} disableScrollLock>
-        <Stack spacing={2} sx={{ width: 260, p: 3 }}>
-          {websiteNav.map((item) => (
-            <Box key={item.href} component="a" href={item.href} onClick={() => setMenuOpen(false)} sx={{ fontWeight: 700 }}>
-              {item.label}
-            </Box>
-          ))}
-          <Button component={Link} href={user ? "/dashboard" : "/login"} variant="outlined">
-            {user ? "Open studio" : "Studio login"}
-          </Button>
-        </Stack>
-      </Drawer>
+    <Box sx={{ bgcolor: cream, color: ink, minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
+      <WebsiteHeader />
 
       <Box id="home" sx={{ position: "relative", overflow: "hidden", minHeight: { xs: 520, md: 680 }, color: "#fff" }}>
         <Box
