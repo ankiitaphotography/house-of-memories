@@ -13,6 +13,8 @@ import PaymentsRoundedIcon from "@mui/icons-material/PaymentsRounded";
 import AccountBalanceWalletRoundedIcon from "@mui/icons-material/AccountBalanceWalletRounded";
 import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
 import PhotoLibraryRoundedIcon from "@mui/icons-material/PhotoLibraryRounded";
+import CollectionsRoundedIcon from "@mui/icons-material/CollectionsRounded";
+import CategoryRoundedIcon from "@mui/icons-material/CategoryRounded";
 import AssessmentRoundedIcon from "@mui/icons-material/AssessmentRounded";
 import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
 
@@ -47,7 +49,14 @@ export const navItems: NavItem[] = [
     ],
   },
   { label: "Delivery Management", href: "/deliveries", icon: LocalShippingRoundedIcon },
-  { label: "Portfolio", href: "/portfolio", icon: PhotoLibraryRoundedIcon },
+  {
+    label: "Portfolio",
+    icon: PhotoLibraryRoundedIcon,
+    children: [
+      { label: "All Entries", href: "/portfolio", icon: CollectionsRoundedIcon },
+      { label: "Categories", href: "/portfolio/categories", icon: CategoryRoundedIcon },
+    ],
+  },
   { label: "Reports", href: "/reports", icon: AssessmentRoundedIcon },
   { label: "Settings", href: "/settings", icon: SettingsRoundedIcon },
 ];

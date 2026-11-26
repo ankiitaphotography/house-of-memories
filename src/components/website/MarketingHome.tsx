@@ -28,6 +28,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { WebsiteFooter } from "@/components/website/WebsiteFooter";
 import {
   websiteAbout,
   websiteContact,
@@ -84,7 +85,7 @@ export function MarketingHome() {
   };
 
   return (
-    <Box sx={{ bgcolor: cream, color: ink, minHeight: "100dvh", overflowX: "hidden" }}>
+    <Box sx={{ bgcolor: cream, color: ink, minHeight: "100dvh", overflowX: "hidden", display: "flex", flexDirection: "column" }}>
       <Box
         component="header"
         sx={{
@@ -191,7 +192,7 @@ export function MarketingHome() {
               ))}
             </Stack>
             <Stack direction="row" spacing={1.25} useFlexGap sx={{ flexWrap: "wrap" }}>
-              <Button href="#portfolio" variant="contained" sx={{ bgcolor: "#fff", color: ink, "&:hover": { bgcolor: cream } }}>
+              <Button component={Link} href="/stories" variant="contained" sx={{ bgcolor: "#fff", color: ink, "&:hover": { bgcolor: cream } }}>
                 View portfolio
               </Button>
               <Button href="#contact" variant="outlined" sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.5)" }}>
@@ -273,15 +274,22 @@ export function MarketingHome() {
         <Typography align="center" sx={{ letterSpacing: "0.2em", textTransform: "uppercase", fontSize: 12, color: "text.secondary" }}>
           Featured stories
         </Typography>
-        <Typography align="center" sx={{ fontFamily: serif, fontSize: { xs: 28, sm: 36, md: 44 }, mb: 4, px: 1 }}>
+        <Typography align="center" sx={{ fontFamily: serif, fontSize: { xs: 28, sm: 36, md: 44 }, mb: 2, px: 1 }}>
           Real people. Real moments.
+        </Typography>
+        <Typography align="center" color="text.secondary" sx={{ mb: 4 }}>
+          Browse full collections by category on the portfolio pages.
         </Typography>
         <Grid container spacing={2}>
           {websiteStories.map((item) => (
             <Grid key={item.title} size={{ xs: 12, sm: 6, md: 4 }} sx={{ minWidth: 0 }}>
-              <Box sx={{ position: "relative", height: { xs: 240, md: 300 }, borderRadius: 1, overflow: "hidden" }}>
+              <Box
+                component={Link}
+                href="/stories"
+                sx={{ position: "relative", display: "block", height: { xs: 240, md: 300 }, borderRadius: 1, overflow: "hidden", color: "#fff", textDecoration: "none" }}
+              >
                 <Photo src={item.image} alt={item.title} />
-                <Box sx={{ position: "absolute", inset: "auto 0 0", p: 2, color: "#fff", background: "linear-gradient(transparent, rgba(0,0,0,0.72))" }}>
+                <Box sx={{ position: "absolute", inset: "auto 0 0", p: 2, background: "linear-gradient(transparent, rgba(0,0,0,0.72))" }}>
                   <Typography sx={{ fontWeight: 800 }}>{item.title}</Typography>
                   <Typography variant="body2">{item.copy}</Typography>
                 </Box>
@@ -289,6 +297,11 @@ export function MarketingHome() {
             </Grid>
           ))}
         </Grid>
+        <Stack sx={{ alignItems: "center", mt: 3 }}>
+          <Button component={Link} href="/stories" variant="contained" sx={{ bgcolor: ink, "&:hover": { bgcolor: "#000" } }}>
+            Explore full portfolio
+          </Button>
+        </Stack>
       </Box>
 
       <Box sx={{ bgcolor: ink, color: "#fff", py: { xs: 4, md: 5 } }}>
@@ -412,38 +425,8 @@ export function MarketingHome() {
         </Box>
       </Box>
 
-      <Box component="footer" sx={{ bgcolor: ink, color: "rgba(255,255,255,0.78)", py: 5 }}>
-        <Grid container spacing={3} sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, md: 3 } }}>
-          <Grid size={{ xs: 12, md: 4 }}>
-            <Typography sx={{ fontFamily: serif, color: "#fff", fontSize: 22 }}>House of Memories</Typography>
-            <Typography variant="body2" sx={{ mt: 1, maxWidth: 280 }}>
-              Dummy public site. Studio tools stay at login for the team.
-            </Typography>
-          </Grid>
-          <Grid size={{ xs: 6, md: 2 }}>
-            <Typography sx={{ color: "#fff", fontWeight: 700, mb: 1 }}>Explore</Typography>
-            {websiteNav.map((item) => (
-              <Box key={item.href} component="a" href={item.href} sx={{ display: "block", mb: 0.75, fontSize: 14 }}>
-                {item.label}
-              </Box>
-            ))}
-          </Grid>
-          <Grid size={{ xs: 6, md: 3 }}>
-            <Typography sx={{ color: "#fff", fontWeight: 700, mb: 1 }}>Contact</Typography>
-            <Typography variant="body2">{websiteContact.phone}</Typography>
-            <Typography variant="body2">{websiteContact.email}</Typography>
-            <Typography variant="body2">{websiteContact.address}</Typography>
-          </Grid>
-          <Grid size={{ xs: 12, md: 3 }}>
-            <Button component={Link} href={user ? "/dashboard" : "/login"} variant="outlined" sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.3)" }}>
-              {user ? "Open studio" : "Studio login"}
-            </Button>
-          </Grid>
-        </Grid>
-        <Typography align="center" variant="caption" sx={{ display: "block", mt: 4, opacity: 0.55 }}>
-          © 2026 House of Memories. Dummy website for now.
-        </Typography>
-      </Box>
+      <Box sx={{ flex: 1 }} />
+      <WebsiteFooter />
     </Box>
   );
 }

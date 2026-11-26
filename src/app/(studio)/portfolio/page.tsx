@@ -1,54 +1,77 @@
 "use client";
 
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import PhotoLibraryRoundedIcon from "@mui/icons-material/PhotoLibraryRounded";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Grid from "@mui/material/Grid";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
-import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { FormDialog } from "@/components/common/FormDialog";
 import { PageHeader } from "@/components/common/PageHeader";
 import { RowActions } from "@/components/common/RowActions";
+import { SearchField } from "@/components/common/SearchField";
 import { StatusDialog } from "@/components/common/StatusDialog";
 import { StatusTabs } from "@/components/common/StatusTabs";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
-import { portfolioItems as seed } from "@/data/dummy";
-import { FEATURED_STATUSES, num, portfolioFields } from "@/data/forms";
-import { useLocalRows } from "@/hooks/useLocalRows";
-import { useStatusFilter } from "@/hooks/useStatusFilter";
-import type { PortfolioItem } from "@/types";
+import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { FEATURED_STATUSES, portfolioFields } from "@/data/forms";
+import { photoCount } from "@/data/portfolio";
+import { formatDate } from "@/lib/format";
+import type { PortfolioEntry, PortfolioPublishStatus } from "@/types";
 
 const MotionCard = motion.create(SurfaceCard);
-const covers = [
-  "linear-gradient(135deg, #1C2740, #5B9AFF)",
-  "linear-gradient(135deg, #7C3AED, #F59E0B)",
-  "linear-gradient(135deg, #EC4899, #F9A8D4)",
-  "linear-gradient(135deg, #0B1220, #64748B)",
-];
+
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
 
 export default function PortfolioPage() {
   const { notify } = useFeedback();
-  const { rows, addRow, updateRow, deleteRow } = useLocalRows(seed);
+  const { categories, entries, addEntry, updateEntry, deleteEntry } = usePortfolio();
+  const [query, setQuery] = useState("");
+  const [statusTab, setStatusTab] = useState("All");
   const [formOpen, setFormOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
-  const [selected, setSelected] = useState<PortfolioItem | null>(null);
-  const { statusTab, setStatusTab, counts, visible } = useStatusFilter(
-    rows,
-    FEATURED_STATUSES,
-    (row) => (row.featured ? "Featured" : "Regular"),
-    (row) => `${row.title} ${row.category}`,
-  );
+  const [selected, setSelected] = useState<PortfolioEntry | null>(null);
+
+  const counts = useMemo(() => {
+    const map: Record<string, number> = { All: entries.length, Featured: 0, Regular: 0, Published: 0, Draft: 0 };
+    for (const row of entries) {
+      map[row.featured ? "Featured" : "Regular"] += 1;
+      map[row.status] += 1;
+    }
+    return map;
+  }, [entries]);
+
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return entries.filter((row) => {
+      const matchesQuery =
+        !q ||
+        `${row.title} ${row.category} ${row.location}`.toLowerCase().includes(q);
+      if (!matchesQuery) return false;
+      if (statusTab === "All") return true;
+      if (statusTab === "Featured") return row.featured;
+      if (statusTab === "Regular") return !row.featured;
+      return row.status === statusTab;
+    });
+  }, [entries, query, statusTab]);
 
   return (
     <AnimatedPage>
       <PageHeader
-        title="Portfolio"
-        subtitle="Featured stories from the studio — placeholder covers until media is connected."
+        title="Portfolio Entries"
+        subtitle="Manage client stories, categories, and photo galleries for the public website."
         action={
           <Button
             variant="contained"
@@ -58,85 +81,158 @@ export default function PortfolioPage() {
               setFormOpen(true);
             }}
           >
-            Add story
+            Add entry
           </Button>
         }
       />
-      <StatusTabs value={statusTab} options={FEATURED_STATUSES} counts={counts} onChange={setStatusTab} />
+
+      <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} sx={{ mb: 2, alignItems: { sm: "center" } }}>
+        <SearchField value={query} onChange={setQuery} placeholder="Search entries, category, location…" />
+        <Button component={Link} href="/portfolio/categories" variant="outlined" sx={{ flexShrink: 0 }}>
+          Manage categories
+        </Button>
+      </Stack>
+
+      <StatusTabs
+        value={statusTab}
+        options={["Featured", "Regular", "Published", "Draft"]}
+        counts={counts}
+        onChange={setStatusTab}
+      />
+
       <Grid container spacing={2.2}>
-        {visible.map((item, index) => (
-          <Grid key={item.id} size={{ xs: 12, sm: 6, lg: 4 }}>
-            <MotionCard
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: index * 0.06 }}
-              whileHover={{ y: -6, boxShadow: "0 18px 40px rgba(15,23,42,0.1)" }}
-              sx={{ p: 1.4, overflow: "hidden" }}
-            >
-              <Box sx={{ height: 168, borderRadius: 2.5, background: item.cover, mb: 1.6 }} />
-              <Stack direction="row" sx={{ px: 0.6, pb: 0.6, justifyContent: "space-between", alignItems: "center" }}>
-                <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 800 }}>{item.title}</Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {item.shots} shots
-                  </Typography>
-                </Box>
-                <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
-                  <Chip
+        {visible.map((item, index) => {
+          const shots = photoCount(item);
+          return (
+            <Grid key={item.id} size={{ xs: 12, sm: 6, lg: 4 }}>
+              <MotionCard
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: index * 0.04 }}
+                whileHover={{ y: -6, boxShadow: "0 18px 40px rgba(15,23,42,0.1)" }}
+                sx={{ p: 1.4, overflow: "hidden", height: "100%" }}
+              >
+                <Box
+                  component={Link}
+                  href={`/portfolio/${item.id}`}
+                  sx={{
+                    display: "block",
+                    height: 168,
+                    borderRadius: 2.5,
+                    mb: 1.6,
+                    overflow: "hidden",
+                    bgcolor: "#E5E7EB",
+                    backgroundImage: `url(${item.cover})`,
+                    backgroundSize: "cover",
+                    backgroundPosition: "center",
+                  }}
+                />
+                <Stack spacing={1} sx={{ px: 0.6, pb: 0.4 }}>
+                  <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1, alignItems: "flex-start" }}>
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography
+                        component={Link}
+                        href={`/portfolio/${item.id}`}
+                        sx={{ fontWeight: 800, color: "inherit", textDecoration: "none", display: "block" }}
+                      >
+                        {item.title}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {formatDate(item.event_date)} · {item.location}
+                      </Typography>
+                    </Box>
+                    <RowActions
+                      onEdit={() => {
+                        setSelected(item);
+                        setFormOpen(true);
+                      }}
+                      onStatus={() => {
+                        setSelected(item);
+                        setStatusOpen(true);
+                      }}
+                      deleteLabel={item.title}
+                      onDelete={() => {
+                        deleteEntry(item.id);
+                        notify("Portfolio entry deleted.");
+                      }}
+                    />
+                  </Stack>
+                  <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+                    <Chip size="small" label={item.category} sx={{ fontWeight: 700 }} />
+                    <Chip size="small" label={item.status} color={item.status === "Published" ? "success" : "default"} />
+                    {item.featured ? <Chip size="small" label="Featured" color="warning" /> : null}
+                    <Chip size="small" icon={<PhotoLibraryRoundedIcon />} label={`${shots} photos · ${item.sections.length} sections`} />
+                  </Stack>
+                  <Button
+                    component={Link}
+                    href={`/portfolio/${item.id}`}
                     size="small"
-                    label={item.featured ? `${item.category} · Featured` : item.category}
-                    sx={{ fontWeight: 700 }}
-                  />
-                  <RowActions
-                    onEdit={() => {
-                      setSelected(item);
-                      setFormOpen(true);
-                    }}
-                    onStatus={() => {
-                      setSelected(item);
-                      setStatusOpen(true);
-                    }}
-                    deleteLabel={item.title}
-                    onDelete={() => {
-                      deleteRow(item.id);
-                      notify("Portfolio story deleted.");
-                    }}
-                  />
+                    variant="outlined"
+                    sx={{ alignSelf: "flex-start", mt: 0.5 }}
+                  >
+                    Manage gallery
+                  </Button>
                 </Stack>
-              </Stack>
-            </MotionCard>
-          </Grid>
-        ))}
+              </MotionCard>
+            </Grid>
+          );
+        })}
       </Grid>
+
+      {!visible.length ? (
+        <SurfaceCard sx={{ p: 4, mt: 1, textAlign: "center" }}>
+          <Typography sx={{ fontWeight: 700, mb: 0.5 }}>No portfolio entries found</Typography>
+          <Typography color="text.secondary">Try another filter or add a new client story.</Typography>
+        </SurfaceCard>
+      ) : null}
 
       <FormDialog
         open={formOpen}
-        title={selected ? "Edit story" : "Add story"}
+        title={selected ? "Edit portfolio entry" : "Add portfolio entry"}
         fields={portfolioFields}
         initialValues={
           selected
-            ? { ...selected, featured: selected.featured ? "Featured" : "Regular" }
-            : { category: "Wedding", featured: "Regular" }
+            ? {
+                ...selected,
+                featured: selected.featured ? "Featured" : "Regular",
+              }
+            : {
+                category: categories[0]?.name ?? "Weddings",
+                featured: "Regular",
+                status: "Draft",
+                event_date: new Date().toISOString().slice(0, 10),
+              }
         }
-        submitLabel={selected ? "Update story" : "Add story"}
+        submitLabel={selected ? "Update entry" : "Add entry"}
         onClose={() => setFormOpen(false)}
         onSubmit={(values) => {
+          const category = categories.find((item) => item.name === values.category) ?? categories[0];
           const patch = {
             title: values.title,
+            slug: slugify(values.title),
+            category_id: category?.id ?? 1,
             category: values.category,
-            shots: num(values.shots),
+            event_date: values.event_date,
+            location: values.location,
+            description: values.description,
             featured: values.featured === "Featured",
+            status: values.status as PortfolioPublishStatus,
           };
           if (selected) {
-            updateRow(selected.id, patch);
-            notify("Portfolio story updated. Dummy data only for now.");
+            updateEntry(selected.id, patch);
+            notify("Portfolio entry updated.");
           } else {
-            addRow((id) => ({
+            addEntry((id) => ({
               id,
-              cover: covers[id % covers.length],
+              cover: category?.cover ?? "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80",
+              photography_team: "",
+              cinematography_team: "",
+              drone: false,
+              album_type: "Regular Album",
+              sections: [],
               ...patch,
             }));
-            notify("Portfolio story added. Dummy data only for now.");
+            notify("Portfolio entry added with dummy gallery data.");
           }
           setFormOpen(false);
         }}
@@ -144,14 +240,14 @@ export default function PortfolioPage() {
 
       <StatusDialog
         open={statusOpen}
-        title="Update story status"
+        title="Update featured status"
         value={selected?.featured ? "Featured" : "Regular"}
         options={FEATURED_STATUSES}
         onClose={() => setStatusOpen(false)}
         onSave={(status) => {
           if (selected) {
-            updateRow(selected.id, { featured: status === "Featured" });
-            notify("Portfolio status updated.");
+            updateEntry(selected.id, { featured: status === "Featured" });
+            notify("Featured status updated.");
           }
           setStatusOpen(false);
         }}

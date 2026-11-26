@@ -150,6 +150,59 @@ export interface PortfolioItem {
   featured: boolean;
 }
 
+export type PortfolioPublishStatus = "Published" | "Draft";
+
+export type PortfolioSectionType = "Event / Function" | "Portrait" | "Candid" | "Details" | "Highlights";
+
+export interface PortfolioCategory {
+  id: number;
+  name: string;
+  slug: string;
+  cover: string;
+  description: string;
+  display_order: number;
+}
+
+export interface PortfolioPhoto {
+  id: number;
+  filename: string;
+  url: string;
+  size_mb: number;
+  tags: string[];
+  selected?: boolean;
+}
+
+export interface PortfolioSection {
+  id: number;
+  entry_id: number;
+  name: string;
+  slug: string;
+  section_type: PortfolioSectionType;
+  description: string;
+  cover: string;
+  display_order: number;
+  photos: PortfolioPhoto[];
+}
+
+export interface PortfolioEntry {
+  id: number;
+  title: string;
+  slug: string;
+  category_id: number;
+  category: string;
+  event_date: string;
+  location: string;
+  cover: string;
+  description: string;
+  featured: boolean;
+  status: PortfolioPublishStatus;
+  photography_team: string;
+  cinematography_team: string;
+  drone: boolean;
+  album_type: string;
+  sections: PortfolioSection[];
+}
+
 export interface Enquiry {
   id: number;
   name: string;

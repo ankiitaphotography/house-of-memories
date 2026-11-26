@@ -32,8 +32,22 @@ export const ASSIGNMENT_STATUSES = ["Scheduled", "In Progress", "Done"];
 export const ENQUIRY_STATUSES = ["New", "Follow-up", "Converted", "Lost"];
 export const TEAM_ROLES = ["Studio Admin", "Manager", "Photographer", "Videographer", "Editor"];
 export const PACKAGE_CATEGORIES = ["Service", "Package"];
-export const PORTFOLIO_CATEGORIES = ["Wedding", "Destination", "Baby", "Maternity", "Couple"];
+export const PORTFOLIO_CATEGORIES = [
+  "Weddings",
+  "Pre-Wedding",
+  "Engagement",
+  "Baby Shoot",
+  "Birthday",
+  "Corporate Events",
+  "Candid Photography",
+  "Cinematic Films",
+  "Drone Photography",
+  "Albums",
+  "Maternity",
+  "Family",
+];
 export const FEATURED_STATUSES = ["Featured", "Regular"];
+export const PORTFOLIO_PUBLISH_STATUSES = ["Published", "Draft"];
 export const ACTIVE_STATUSES = ["Active", "Inactive"];
 export const ENQUIRY_SOURCES = ["Instagram", "Website", "Referral", "WhatsApp", "Walk-in"];
 
@@ -161,10 +175,19 @@ export const deliveryFields: FormField[] = [
 ];
 
 export const portfolioFields: FormField[] = [
-  { name: "title", label: "Title", required: true },
+  { name: "title", label: "Client / story title", required: true },
   { name: "category", label: "Category", type: "select", options: PORTFOLIO_CATEGORIES, required: true },
-  { name: "shots", label: "Shots", type: "number", required: true },
-  { name: "featured", label: "Status", type: "select", options: FEATURED_STATUSES, required: true },
+  { name: "event_date", label: "Event date", type: "date", required: true },
+  { name: "location", label: "Location", required: true },
+  { name: "description", label: "Description", type: "textarea", required: true },
+  { name: "featured", label: "Featured", type: "select", options: FEATURED_STATUSES, required: true },
+  { name: "status", label: "Publish status", type: "select", options: PORTFOLIO_PUBLISH_STATUSES, required: true },
+];
+
+export const portfolioCategoryFields: FormField[] = [
+  { name: "name", label: "Category name", required: true },
+  { name: "description", label: "Description", type: "textarea", required: true },
+  { name: "display_order", label: "Display order", type: "number", required: true },
 ];
 
 export function getEnquiryFields(teamNames: string[], packages: ServicePackage[] = []): FormField[] {

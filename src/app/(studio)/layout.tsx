@@ -7,6 +7,7 @@ import { BookingsProvider } from "@/components/providers/BookingsProvider";
 import { ClientsProvider } from "@/components/providers/ClientsProvider";
 import { DeliveriesProvider } from "@/components/providers/DeliveriesProvider";
 import { PaymentsProvider } from "@/components/providers/PaymentsProvider";
+import { PortfolioProvider } from "@/components/providers/PortfolioProvider";
 import { ServicesProvider } from "@/components/providers/ServicesProvider";
 import { TeamPaymentsProvider } from "@/components/providers/TeamPaymentsProvider";
 import { TeamProvider } from "@/components/providers/TeamProvider";
@@ -22,7 +23,9 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
                 <PaymentsProvider>
                   <TeamPaymentsProvider>
                     <DeliveriesProvider>
-                      <AppShell>{children}</AppShell>
+                      <PortfolioProvider>
+                        <AppShell>{children}</AppShell>
+                      </PortfolioProvider>
                     </DeliveriesProvider>
                   </TeamPaymentsProvider>
                 </PaymentsProvider>

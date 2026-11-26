@@ -33,6 +33,8 @@ export const statusTones: Record<string, { bg: string; color: string }> = {
   Inactive: { bg: "#FEE2E2", color: "#B91C1C" },
   Featured: { bg: "#DBEAFE", color: "#1D4ED8" },
   Regular: { bg: "#F3F4F6", color: "#374151" },
+  Published: { bg: "#DCFCE7", color: "#15803D" },
+  Draft: { bg: "#FEF3C7", color: "#B45309" },
   Own: { bg: "#DBEAFE", color: "#1D4ED8" },
   Exposing: { bg: "#EDE9FE", color: "#6D28D9" },
 };

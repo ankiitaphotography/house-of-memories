@@ -49,7 +49,16 @@ function SidebarContent({
 
   useEffect(() => {
     const parents = navItems
-      .filter((item) => item.children?.some((child) => child.href === pathname))
+      .filter((item) =>
+        item.children?.some((child) => {
+          if (!child.href) return false;
+          if (pathname === child.href) return true;
+          if (child.href === "/portfolio") {
+            return pathname.startsWith("/portfolio/") && !pathname.startsWith("/portfolio/categories");
+          }
+          return pathname.startsWith(`${child.href}/`);
+        }),
+      )
       .map((item) => item.label);
     setOpenMenus((current) => [...new Set([...current, ...parents])]);
   }, [pathname]);
@@ -73,8 +82,17 @@ function SidebarContent({
     },
   });
 
+  const isSelected = (href?: string) => {
+    if (!href) return false;
+    if (pathname === href) return true;
+    if (href === "/portfolio") {
+      return pathname.startsWith("/portfolio/") && !pathname.startsWith("/portfolio/categories");
+    }
+    return pathname.startsWith(`${href}/`);
+  };
+
   const renderLink = (item: NavItem, nested = false) => {
-    const selected = Boolean(item.href && pathname === item.href);
+    const selected = isSelected(item.href);
     const Icon = item.icon;
     return (
       <ListItemButton
