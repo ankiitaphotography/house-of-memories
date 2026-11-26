@@ -15,6 +15,8 @@ import LocalShippingRoundedIcon from "@mui/icons-material/LocalShippingRounded";
 import PhotoLibraryRoundedIcon from "@mui/icons-material/PhotoLibraryRounded";
 import CollectionsRoundedIcon from "@mui/icons-material/CollectionsRounded";
 import CategoryRoundedIcon from "@mui/icons-material/CategoryRounded";
+import EventNoteRoundedIcon from "@mui/icons-material/EventNoteRounded";
+import ExtensionRoundedIcon from "@mui/icons-material/ExtensionRounded";
 import AssessmentRoundedIcon from "@mui/icons-material/AssessmentRounded";
 import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
 
@@ -38,7 +40,15 @@ export const navItems: NavItem[] = [
       { label: "Clients Payments", href: "/payments", icon: PaymentsRoundedIcon },
     ],
   },
-  { label: "Services & Packages", href: "/services", icon: Inventory2RoundedIcon },
+  {
+    label: "Services & Packages",
+    icon: Inventory2RoundedIcon,
+    children: [
+      { label: "Booking Catalog", href: "/services", icon: Inventory2RoundedIcon },
+      { label: "Website Events", href: "/offerings", icon: EventNoteRoundedIcon },
+      { label: "Add-ons", href: "/offerings/addons", icon: ExtensionRoundedIcon },
+    ],
+  },
   {
     label: "Team",
     icon: GroupsRoundedIcon,

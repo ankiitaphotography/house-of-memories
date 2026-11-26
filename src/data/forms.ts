@@ -190,6 +190,47 @@ export const portfolioCategoryFields: FormField[] = [
   { name: "display_order", label: "Display order", type: "number", required: true },
 ];
 
+export const PACKAGE_EVENT_ICONS = [
+  "Favorite",
+  "Diamond",
+  "Park",
+  "Toys",
+  "Groups",
+  "CardGiftcard",
+  "Spa",
+  "ChildCare",
+  "Cake",
+  "Camera",
+];
+
+export const packageEventFields: FormField[] = [
+  { name: "name", label: "Event name", required: true },
+  { name: "icon", label: "Icon key", type: "select", options: PACKAGE_EVENT_ICONS, required: true },
+  { name: "headline", label: "Page headline", required: true },
+  { name: "description", label: "Short description", type: "textarea", required: true },
+  { name: "display_order", label: "Display order", type: "number", required: true },
+  { name: "active", label: "Status", type: "select", options: ACTIVE_STATUSES, required: true },
+];
+
+export const packageTierFields: FormField[] = [
+  { name: "name", label: "Package name", required: true },
+  { name: "subtitle", label: "Subtitle", required: true },
+  { name: "price", label: "Price", type: "number", required: true },
+  { name: "duration", label: "Duration", required: true },
+  { name: "features", label: "Features (one per line)", type: "textarea", required: true },
+  { name: "popular", label: "Most popular", type: "select", options: ["Yes", "No"], required: true },
+  { name: "display_order", label: "Display order", type: "number", required: true },
+  { name: "active", label: "Status", type: "select", options: ACTIVE_STATUSES, required: true },
+];
+
+export const packageAddonFields: FormField[] = [
+  { name: "name", label: "Add-on name", required: true },
+  { name: "icon", label: "Icon key", type: "select", options: ["Flight", "Camera", "Videocam", "Movie", "MenuBook", "Photo"], required: true },
+  { name: "price_label", label: "Price label", required: true },
+  { name: "display_order", label: "Display order", type: "number", required: true },
+  { name: "active", label: "Status", type: "select", options: ACTIVE_STATUSES, required: true },
+];
+
 export function getEnquiryFields(teamNames: string[], packages: ServicePackage[] = []): FormField[] {
   const { options, prices } = packageChoicesByEvent(packages);
   return [

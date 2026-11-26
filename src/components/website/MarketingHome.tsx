@@ -324,8 +324,11 @@ export function MarketingHome() {
       <Reveal>
       <Box id="packages" sx={{ bgcolor: "#EFE8DA", py: { xs: 6, md: 8 } }}>
         <Box sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, md: 3 } }}>
-          <Typography align="center" sx={{ fontFamily: serif, fontSize: { xs: 28, sm: 34, md: 42 }, mb: 4 }}>
+          <Typography align="center" sx={{ fontFamily: serif, fontSize: { xs: 28, sm: 34, md: 42 }, mb: 1.5 }}>
             Packages
+          </Typography>
+          <Typography align="center" color="text.secondary" sx={{ mb: 4 }}>
+            Explore full event packages, comparisons, and add-ons.
           </Typography>
           <Grid container spacing={2}>
             {websitePackages.map((item, index) => (
@@ -343,6 +346,11 @@ export function MarketingHome() {
               </Grid>
             ))}
           </Grid>
+          <Stack sx={{ alignItems: "center", mt: 3 }}>
+            <Button component={Link} href="/packages" variant="contained" sx={{ bgcolor: ink, "&:hover": { bgcolor: "#000" } }}>
+              Explore all packages
+            </Button>
+          </Stack>
         </Box>
       </Box>
       </Reveal>

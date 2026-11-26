@@ -7,6 +7,7 @@ import { BookingsProvider } from "@/components/providers/BookingsProvider";
 import { ClientsProvider } from "@/components/providers/ClientsProvider";
 import { DeliveriesProvider } from "@/components/providers/DeliveriesProvider";
 import { PaymentsProvider } from "@/components/providers/PaymentsProvider";
+import { PackageOfferingsProvider } from "@/components/providers/PackageOfferingsProvider";
 import { PortfolioProvider } from "@/components/providers/PortfolioProvider";
 import { ServicesProvider } from "@/components/providers/ServicesProvider";
 import { TeamPaymentsProvider } from "@/components/providers/TeamPaymentsProvider";
@@ -17,21 +18,23 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
     <AuthGuard>
       <ClientsProvider>
         <ServicesProvider>
-          <TeamProvider>
-            <BookingsProvider>
-              <AssignmentsProvider>
-                <PaymentsProvider>
-                  <TeamPaymentsProvider>
-                    <DeliveriesProvider>
-                      <PortfolioProvider>
-                        <AppShell>{children}</AppShell>
-                      </PortfolioProvider>
-                    </DeliveriesProvider>
-                  </TeamPaymentsProvider>
-                </PaymentsProvider>
-              </AssignmentsProvider>
-            </BookingsProvider>
-          </TeamProvider>
+          <PackageOfferingsProvider>
+            <TeamProvider>
+              <BookingsProvider>
+                <AssignmentsProvider>
+                  <PaymentsProvider>
+                    <TeamPaymentsProvider>
+                      <DeliveriesProvider>
+                        <PortfolioProvider>
+                          <AppShell>{children}</AppShell>
+                        </PortfolioProvider>
+                      </DeliveriesProvider>
+                    </TeamPaymentsProvider>
+                  </PaymentsProvider>
+                </AssignmentsProvider>
+              </BookingsProvider>
+            </TeamProvider>
+          </PackageOfferingsProvider>
         </ServicesProvider>
       </ClientsProvider>
     </AuthGuard>

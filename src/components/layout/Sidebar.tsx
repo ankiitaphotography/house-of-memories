@@ -56,6 +56,9 @@ function SidebarContent({
           if (child.href === "/portfolio") {
             return pathname.startsWith("/portfolio/") && !pathname.startsWith("/portfolio/categories");
           }
+          if (child.href === "/offerings") {
+            return pathname.startsWith("/offerings/") && !pathname.startsWith("/offerings/addons");
+          }
           return pathname.startsWith(`${child.href}/`);
         }),
       )
@@ -87,6 +90,9 @@ function SidebarContent({
     if (pathname === href) return true;
     if (href === "/portfolio") {
       return pathname.startsWith("/portfolio/") && !pathname.startsWith("/portfolio/categories");
+    }
+    if (href === "/offerings") {
+      return pathname.startsWith("/offerings/") && !pathname.startsWith("/offerings/addons");
     }
     return pathname.startsWith(`${href}/`);
   };

@@ -150,6 +150,67 @@ export interface PortfolioItem {
   featured: boolean;
 }
 
+export interface PackageIncludedDetail {
+  label: string;
+  value: string;
+  icon: string;
+}
+
+export interface PackageEvent {
+  id: number;
+  name: string;
+  slug: string;
+  icon: string;
+  description: string;
+  cover: string;
+  headline: string;
+  display_order: number;
+  active: boolean;
+}
+
+export interface PackageTier {
+  id: number;
+  event_id: number;
+  name: string;
+  slug: string;
+  subtitle: string;
+  price: number;
+  duration: string;
+  features: string[];
+  included: PackageIncludedDetail[];
+  popular: boolean;
+  display_order: number;
+  active: boolean;
+}
+
+export interface PackageCompareRow {
+  id: number;
+  event_id: number;
+  label: string;
+  values: Record<string, string | boolean>;
+  display_order: number;
+}
+
+export interface PackageAddon {
+  id: number;
+  name: string;
+  icon: string;
+  price_label: string;
+  display_order: number;
+  active: boolean;
+}
+
+export interface PackageSiteMeta {
+  hero_title: string;
+  hero_copy: string;
+  hero_image: string;
+  payment_note: string;
+  delivery_photos: string;
+  delivery_video: string;
+  customizable_note: string;
+  process_steps: { title: string; copy: string }[];
+}
+
 export type PortfolioPublishStatus = "Published" | "Draft";
 
 export type PortfolioSectionType = "Event / Function" | "Portrait" | "Candid" | "Details" | "Highlights";

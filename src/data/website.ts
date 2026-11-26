@@ -2,7 +2,7 @@ export const websiteNav = [
   { label: "Home", href: "/#home" },
   { label: "About", href: "/#about" },
   { label: "Portfolio", href: "/stories" },
-  { label: "Packages", href: "/#packages" },
+  { label: "Packages", href: "/packages" },
   { label: "Services", href: "/#services" },
   { label: "Contact", href: "/#contact" },
 ];
