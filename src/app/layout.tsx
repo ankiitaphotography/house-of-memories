@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
+import { NavigationLoader } from "@/components/common/NavigationLoader";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { FeedbackProvider } from "@/components/providers/FeedbackProvider";
 import { ThemeRegistry } from "@/components/providers/ThemeRegistry";
@@ -33,7 +34,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <ThemeRegistry>
           <AuthProvider>
-            <FeedbackProvider>{children}</FeedbackProvider>
+            <FeedbackProvider>
+              <NavigationLoader />
+              {children}
+            </FeedbackProvider>
           </AuthProvider>
         </ThemeRegistry>
       </body>

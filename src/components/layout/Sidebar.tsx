@@ -17,6 +17,7 @@ import LogoutRoundedIcon from "@mui/icons-material/LogoutRounded";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { BrandMark } from "@/components/common/BrandMark";
+import { startPageNavigation } from "@/components/common/NavigationLoader";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { navItems, type NavItem } from "@/data/navigation";
 
@@ -105,7 +106,10 @@ function SidebarContent({
         key={item.href ?? item.label}
         selected={selected}
         onClick={() => {
-          if (item.href) router.push(item.href);
+          if (item.href && item.href !== pathname) {
+            startPageNavigation();
+            router.push(item.href);
+          }
           onItemClick?.();
         }}
         sx={itemButtonSx(selected, nested)}

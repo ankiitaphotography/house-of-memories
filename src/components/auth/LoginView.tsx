@@ -15,6 +15,7 @@ import AutoAwesomeRoundedIcon from "@mui/icons-material/AutoAwesomeRounded";
 import { motion } from "framer-motion";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { startPageNavigation } from "@/components/common/NavigationLoader";
 import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/common/BrandMark";
 import { AppSplash } from "@/components/common/AppSplash";
@@ -58,6 +59,7 @@ export function LoginView() {
       setError(result.message ?? "Unable to sign in.");
       return;
     }
+    startPageNavigation();
     router.push("/dashboard");
   };
 
