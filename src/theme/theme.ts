@@ -63,7 +63,7 @@ export const theme = createTheme({
     },
   },
   typography: {
-    fontFamily: "var(--font-jakarta), 'Segoe UI', sans-serif",
+    fontFamily: "var(--font-jakarta)",
     h1: { fontWeight: 700, letterSpacing: "-0.03em" },
     h2: { fontWeight: 700, letterSpacing: "-0.03em" },
     h3: { fontWeight: 700, letterSpacing: "-0.02em" },

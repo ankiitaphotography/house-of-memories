@@ -14,15 +14,18 @@ import Button from "@mui/material/Button";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
 import DialogContent from "@mui/material/DialogContent";
+import FormControl from "@mui/material/FormControl";
+import FormControlLabel from "@mui/material/FormControlLabel";
+import FormLabel from "@mui/material/FormLabel";
 import LinearProgress from "@mui/material/LinearProgress";
-import MenuItem from "@mui/material/MenuItem";
+import Radio from "@mui/material/Radio";
+import RadioGroup from "@mui/material/RadioGroup";
 import Stack from "@mui/material/Stack";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
 import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
-import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import { useEffect, useMemo, useState } from "react";
 import { StatusChip } from "@/components/common/StatusChip";
@@ -69,6 +72,43 @@ const coverByEvent: Record<string, string> = {
   Corporate: "linear-gradient(135deg, #0B1220, #64748B)",
   "Baby Shoot": "linear-gradient(135deg, #F59E0B, #FDE68A)",
 };
+
+function StatusRadios({
+  label,
+  value,
+  options,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: readonly string[];
+  disabled?: boolean;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <FormControl disabled={disabled} sx={{ width: { xs: "100%", md: "auto" }, minWidth: { md: 220 } }}>
+      {label ? (
+        <FormLabel sx={{ fontSize: 12, fontWeight: 700, mb: 0.5, color: "text.secondary" }}>{label}</FormLabel>
+      ) : null}
+      <RadioGroup
+        row
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        sx={{
+          gap: { xs: 0.25, md: 0.5 },
+          flexWrap: "wrap",
+          "& .MuiFormControlLabel-root": { mr: 1.25, ml: 0 },
+          "& .MuiFormControlLabel-label": { fontSize: 13, fontWeight: 600 },
+        }}
+      >
+        {options.map((option) => (
+          <FormControlLabel key={option} value={option} control={<Radio size="small" />} label={option} />
+        ))}
+      </RadioGroup>
+    </FormControl>
+  );
+}
 
 export function DeliveryEditDialog({
   open,
@@ -271,21 +311,13 @@ export function DeliveryEditDialog({
                         <StatusChip label={status} />
                       </Box>
                     ) : (
-                      <TextField
-                        select
-                        size="small"
+                      <StatusRadios
                         label="Status"
                         value={status}
+                        options={DELIVERY_STEP_STATUSES}
                         disabled={!unlocked}
-                        onChange={(event) => setStepStatus(step.id, event.target.value as DeliveryStepStatus)}
-                        sx={{ width: { xs: "100%", md: 180 }, flexShrink: 0 }}
-                      >
-                        {DELIVERY_STEP_STATUSES.map((option) => (
-                          <MenuItem key={option} value={option}>
-                            {option}
-                          </MenuItem>
-                        ))}
-                      </TextField>
+                        onChange={(next) => setStepStatus(step.id, next as DeliveryStepStatus)}
+                      />
                     )}
                     <Box sx={{ flex: 1, minWidth: 140 }}>
                       <Stack direction="row" sx={{ justifyContent: "space-between", mb: 0.5 }}>
@@ -340,20 +372,12 @@ export function DeliveryEditDialog({
                           <Typography variant="body2" color="text.secondary">
                             No team members are assigned to this booking yet.
                           </Typography>
-                          <TextField
-                            select
-                            size="small"
+                          <StatusRadios
                             label="Step status"
                             value={status}
-                            onChange={(event) => setStepStatus(step.id, event.target.value as DeliveryStepStatus)}
-                            sx={{ maxWidth: 220 }}
-                          >
-                            {DELIVERY_STEP_STATUSES.map((option) => (
-                              <MenuItem key={option} value={option}>
-                                {option}
-                              </MenuItem>
-                            ))}
-                          </TextField>
+                            options={DELIVERY_STEP_STATUSES}
+                            onChange={(next) => setStepStatus(step.id, next as DeliveryStepStatus)}
+                          />
                         </Stack>
                       ) : (
                         <Box sx={{ overflowX: "auto" }}>
@@ -364,7 +388,7 @@ export function DeliveryEditDialog({
                                 <TableCell sx={{ fontWeight: 700, color: "text.secondary" }}>Role</TableCell>
                                 <TableCell sx={{ fontWeight: 700, color: "text.secondary" }}>Date</TableCell>
                                 <TableCell sx={{ fontWeight: 700, color: "text.secondary" }}>Location</TableCell>
-                                <TableCell sx={{ fontWeight: 700, color: "text.secondary", width: 180 }}>
+                                <TableCell sx={{ fontWeight: 700, color: "text.secondary", minWidth: 280 }}>
                                   Data received
                                 </TableCell>
                               </TableRow>
@@ -379,21 +403,14 @@ export function DeliveryEditDialog({
                                     <TableCell>{formatDate(assignment.event_date)}</TableCell>
                                     <TableCell>{assignment.location}</TableCell>
                                     <TableCell>
-                                      <TextField
-                                        select
-                                        size="small"
-                                        fullWidth
+                                      <StatusRadios
+                                        label=""
                                         value={receipt?.status ?? "Pending"}
-                                        onChange={(event) =>
-                                          setReceiptStatus(assignment.id, event.target.value as DeliveryReceiptStatus)
+                                        options={DELIVERY_RECEIPT_STATUSES}
+                                        onChange={(next) =>
+                                          setReceiptStatus(assignment.id, next as DeliveryReceiptStatus)
                                         }
-                                      >
-                                        {DELIVERY_RECEIPT_STATUSES.map((option) => (
-                                          <MenuItem key={option} value={option}>
-                                            {option}
-                                          </MenuItem>
-                                        ))}
-                                      </TextField>
+                                      />
                                     </TableCell>
                                   </TableRow>
                                 );
