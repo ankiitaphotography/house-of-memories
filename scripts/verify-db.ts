@@ -10,8 +10,8 @@ try {
 }
 
 async function main() {
-  const { execute } = await import("../src/lib/db.ts");
-  const { getCollection, listTables } = await import("../src/lib/store.ts");
+  const { execute } = await import("../src/lib/db");
+  const { getCollection, listTables } = await import("../src/lib/store");
   await execute("DROP TABLE IF EXISTS app_store");
   const tables = await listTables();
   const clients = await getCollection("clients");

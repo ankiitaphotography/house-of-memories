@@ -22,19 +22,18 @@ export function getPool() {
     database,
     waitForConnections: true,
     connectionLimit: 5,
-    namedPlaceholders: true,
     timezone: "Z",
   });
 
   return pool;
 }
 
-export async function queryRows<T extends RowDataPacket[]>(sql: string, params?: Record<string, unknown> | unknown[]) {
-  const [rows] = await getPool().query<T>(sql, params);
+export async function queryRows<T extends RowDataPacket[]>(sql: string, params?: unknown[]) {
+  const [rows] = await getPool().query<T>(sql, params as never);
   return rows;
 }
 
-export async function execute(sql: string, params?: Record<string, unknown> | unknown[]) {
-  const [result] = await getPool().execute<ResultSetHeader>(sql, params);
+export async function execute(sql: string, params?: unknown[]) {
+  const [result] = await getPool().execute<ResultSetHeader>(sql, params as never);
   return result;
 }

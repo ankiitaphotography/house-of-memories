@@ -29,17 +29,17 @@ async function main() {
     servicePackages,
     teamMembers,
     teamPayments,
-  } = await import("../src/data/dummy.ts");
+  } = await import("../src/data/dummy");
   const {
     packageAddons,
     packageCompareRows,
     packageEvents,
     packageSiteMeta,
     packageTiers,
-  } = await import("../src/data/packages.ts");
-  const { portfolioCategories, portfolioEntries } = await import("../src/data/portfolio.ts");
-  const { execute } = await import("../src/lib/db.ts");
-  const { ensureStoreTable, listTables, pingDatabase, setCollection } = await import("../src/lib/store.ts");
+  } = await import("../src/data/packages");
+  const { portfolioCategories, portfolioEntries } = await import("../src/data/portfolio");
+  const { execute } = await import("../src/lib/db");
+  const { ensureStoreTable, listTables, pingDatabase, setCollection } = await import("../src/lib/store");
 
   console.log("Connecting to MySQL…");
   await pingDatabase();
