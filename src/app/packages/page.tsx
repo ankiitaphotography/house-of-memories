@@ -6,13 +6,18 @@ import Grid from "@mui/material/Grid";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
+import { useMemo } from "react";
+import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { Reveal } from "@/components/website/Reveal";
 import { PackageIcon } from "@/components/website/packages/packageIcons";
-import { WebsiteChrome, ink, serif } from "@/components/website/portfolio/WebsiteChrome";
-import { activePackageEvents, packageSiteMeta } from "@/data/packages";
+import { WebsiteChrome, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 export default function PackagesHomePage() {
-  const events = activePackageEvents();
+  const { events, meta } = usePackageOfferings();
+  const activeEvents = useMemo(
+    () => events.filter((event) => event.active).sort((a, b) => a.display_order - b.display_order),
+    [events],
+  );
 
   return (
     <WebsiteChrome>
@@ -21,7 +26,7 @@ export default function PackagesHomePage() {
           sx={{
             position: "absolute",
             inset: 0,
-            backgroundImage: `url(${packageSiteMeta.hero_image})`,
+            backgroundImage: `url(${meta.hero_image})`,
             backgroundSize: "cover",
             backgroundPosition: "center",
           }}
@@ -32,9 +37,9 @@ export default function PackagesHomePage() {
             Packages
           </Typography>
           <Typography sx={{ fontFamily: serif, fontSize: { xs: 34, md: 52 }, fontWeight: 600, lineHeight: 1.08, maxWidth: 640 }}>
-            {packageSiteMeta.hero_title}
+            {meta.hero_title}
           </Typography>
-          <Typography sx={{ mt: 1.5, maxWidth: 520, opacity: 0.88 }}>{packageSiteMeta.hero_copy}</Typography>
+          <Typography sx={{ mt: 1.5, maxWidth: 520, opacity: 0.88 }}>{meta.hero_copy}</Typography>
         </Box>
       </Box>
 
@@ -49,7 +54,7 @@ export default function PackagesHomePage() {
         </Reveal>
 
         <Grid container spacing={2}>
-          {events.map((event, index) => (
+          {activeEvents.map((event, index) => (
             <Grid key={event.id} size={{ xs: 12, sm: 6, md: 4 }}>
               <Reveal delay={index * 0.04}>
                 <Box

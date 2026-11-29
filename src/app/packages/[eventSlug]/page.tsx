@@ -13,26 +13,45 @@ import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { Reveal } from "@/components/website/Reveal";
 import { PackageIcon } from "@/components/website/packages/packageIcons";
 import { WebsiteChrome, cream, ink, serif } from "@/components/website/portfolio/WebsiteChrome";
-import {
-  activeAddons,
-  activePackageEvents,
-  compareRowsForEvent,
-  getPackageEventBySlug,
-  packageSiteMeta,
-  tiersForEvent,
-} from "@/data/packages";
 import { formatINR } from "@/lib/format";
 
 export default function PackageEventPage() {
   const params = useParams<{ eventSlug: string }>();
-  const event = getPackageEventBySlug(params.eventSlug);
-  const events = activePackageEvents();
-  const tiers = useMemo(() => (event ? tiersForEvent(event.id) : []), [event]);
-  const compareRows = useMemo(() => (event ? compareRowsForEvent(event.id) : []), [event]);
-  const addons = activeAddons();
+  const { events: allEvents, tiers: allTiers, compareRows: allCompare, addons: allAddons, meta } = usePackageOfferings();
+  const events = useMemo(
+    () => allEvents.filter((item) => item.active).sort((a, b) => a.display_order - b.display_order),
+    [allEvents],
+  );
+  const event = useMemo(
+    () => allEvents.find((item) => item.slug === params.eventSlug && item.active) ?? allEvents.find((item) => item.slug === params.eventSlug),
+    [allEvents, params.eventSlug],
+  );
+  const tiers = useMemo(
+    () =>
+      event
+        ? allTiers
+            .filter((tier) => tier.event_id === event.id && tier.active)
+            .sort((a, b) => a.display_order - b.display_order)
+        : [],
+    [allTiers, event],
+  );
+  const compareRows = useMemo(
+    () =>
+      event
+        ? allCompare
+            .filter((row) => row.event_id === event.id)
+            .sort((a, b) => a.display_order - b.display_order)
+        : [],
+    [allCompare, event],
+  );
+  const addons = useMemo(
+    () => allAddons.filter((addon) => addon.active).sort((a, b) => a.display_order - b.display_order),
+    [allAddons],
+  );
   const [includedTab, setIncludedTab] = useState(0);
   const selectedTier = tiers[includedTab] ?? tiers[0];
 
@@ -306,10 +325,10 @@ export default function PackageEventPage() {
       <Box sx={{ bgcolor: ink, color: "#fff", py: 3 }}>
         <Grid container spacing={2} sx={{ maxWidth: 1100, mx: "auto", px: { xs: 2, md: 3 } }}>
           {[
-            ["Flexible payment", packageSiteMeta.payment_note],
-            ["Photo delivery", packageSiteMeta.delivery_photos],
-            ["Video delivery", packageSiteMeta.delivery_video],
-            ["Custom plans", packageSiteMeta.customizable_note],
+            ["Flexible payment", meta.payment_note],
+            ["Photo delivery", meta.delivery_photos],
+            ["Video delivery", meta.delivery_video],
+            ["Custom plans", meta.customizable_note],
           ].map(([label, value]) => (
             <Grid key={label} size={{ xs: 12, sm: 6, md: 3 }}>
               <Typography sx={{ fontWeight: 800 }}>{label}</Typography>
@@ -368,7 +387,7 @@ export default function PackageEventPage() {
             How it works
           </Typography>
           <Grid container spacing={2}>
-            {packageSiteMeta.process_steps.map((step, index) => (
+            {meta.process_steps.map((step, index) => (
               <Grid key={step.title} size={{ xs: 12, sm: 6, md: 3 }}>
                 <Box sx={{ p: 2, bgcolor: cream, borderRadius: 2, height: "100%" }}>
                   <Typography sx={{ fontWeight: 800, mb: 0.75 }}>

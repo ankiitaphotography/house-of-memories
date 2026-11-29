@@ -2,14 +2,17 @@
 
 import Box from "@mui/material/Box";
 import Typography from "@mui/material/Typography";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
-import { monthlyBookings } from "@/data/dummy";
-
-const maxBookings = Math.max(...monthlyBookings.map((item) => item.bookings));
+import { useAnalytics } from "@/components/providers/AnalyticsProvider";
 
 export function MonthlyBookingChart() {
+  const { monthlyBookings } = useAnalytics();
   const [active, setActive] = useState<string | null>(null);
+  const maxBookings = useMemo(
+    () => Math.max(1, ...monthlyBookings.map((item) => item.bookings)),
+    [monthlyBookings],
+  );
 
   return (
     <SurfaceCard sx={{ height: "100%", minHeight: { xs: 300, sm: 360 } }}>

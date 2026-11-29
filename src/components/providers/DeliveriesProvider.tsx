@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import { useBookings } from "@/components/providers/BookingsProvider";
 import { deliveries as seed } from "@/data/dummy";
 import {
@@ -10,6 +10,7 @@ import {
   normalizeDeliverySteps,
 } from "@/data/delivery";
 import { bookingNeedsDelivery } from "@/data/forms";
+import { useDbCollection } from "@/hooks/useDbCollection";
 import { todayKey } from "@/lib/format";
 import type { Delivery, DeliveryStep } from "@/types";
 
@@ -35,13 +36,14 @@ function withSteps(rows: Delivery[]) {
 
 export function DeliveriesProvider({ children }: { children: React.ReactNode }) {
   const { rows: bookings } = useBookings();
-  const [rows, setRows] = useState<Delivery[]>(() => withSteps(seed));
+  const { rows, ready, replaceRows } = useDbCollection("deliveries", withSteps(seed));
 
   useEffect(() => {
-    setRows((prev) => {
+    if (!ready) return;
+    replaceRows((prev) => {
       const needed = bookings.filter((booking) => bookingNeedsDelivery(booking.status));
       const neededCodes = new Set(needed.map((booking) => booking.booking_code));
-      let next = prev.filter((row) => neededCodes.has(row.booking_code));
+      let next = withSteps(prev).filter((row) => neededCodes.has(row.booking_code));
       let changed = next.length !== prev.length;
 
       next = next.map((row) => {
@@ -73,29 +75,36 @@ export function DeliveriesProvider({ children }: { children: React.ReactNode }) 
         changed = true;
       }
 
-      return changed ? [...created, ...next] : prev;
+      if (!changed) return prev;
+      return [...created, ...next];
     });
-  }, [bookings]);
+  }, [bookings, ready, replaceRows]);
 
-  const updateRow = useCallback((id: number, patch: Partial<Delivery>) => {
-    setRows((prev) =>
-      prev.map((row) => {
-        if (row.id !== id) return row;
-        const steps = normalizeDeliverySteps(patch.steps ?? row.steps);
-        return {
-          ...row,
-          ...patch,
-          steps,
-          items: deliveryItemsLabel(steps),
-          status: patch.status ?? deliveryStatusFromSteps(steps),
-        };
-      }),
-    );
-  }, []);
+  const updateRow = useCallback(
+    (id: number, patch: Partial<Delivery>) => {
+      replaceRows((prev) =>
+        prev.map((row) => {
+          if (row.id !== id) return row;
+          const steps = normalizeDeliverySteps(patch.steps ?? row.steps);
+          return {
+            ...row,
+            ...patch,
+            steps,
+            items: deliveryItemsLabel(steps),
+            status: patch.status ?? deliveryStatusFromSteps(steps),
+          };
+        }),
+      );
+    },
+    [replaceRows],
+  );
 
-  const updateSteps = useCallback((id: number, steps: DeliveryStep[]) => {
-    updateRow(id, { steps: normalizeDeliverySteps(steps) });
-  }, [updateRow]);
+  const updateSteps = useCallback(
+    (id: number, steps: DeliveryStep[]) => {
+      updateRow(id, { steps: normalizeDeliverySteps(steps) });
+    },
+    [updateRow],
+  );
 
   const value = useMemo(() => ({ rows, updateRow, updateSteps }), [rows, updateRow, updateSteps]);
 

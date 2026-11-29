@@ -10,16 +10,27 @@ import Tabs from "@mui/material/Tabs";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
-import { getCategoryBySlug, getEntryBySlug, photoCount, publishedEntries } from "@/data/portfolio";
+import { useMemo, useState } from "react";
+import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { photoCount } from "@/data/portfolio";
 import { formatDate } from "@/lib/format";
 import { SectionHeading } from "@/components/website/portfolio/PhotoLightbox";
 import { WebsiteChrome, ink, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 export default function StoryHomePage() {
   const params = useParams<{ categorySlug: string; entrySlug: string }>();
-  const category = getCategoryBySlug(params.categorySlug);
-  const entry = getEntryBySlug(params.entrySlug, publishedEntries());
+  const { categories, entries } = usePortfolio();
+  const category = useMemo(
+    () => categories.find((item) => item.slug === params.categorySlug),
+    [categories, params.categorySlug],
+  );
+  const entry = useMemo(
+    () =>
+      entries.find(
+        (item) => item.slug === params.entrySlug && item.status === "Published",
+      ),
+    [entries, params.entrySlug],
+  );
   const [tab, setTab] = useState(0);
 
   if (!category || !entry || entry.category_id !== category.id) {

@@ -1,11 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import { useAssignments } from "@/components/providers/AssignmentsProvider";
 import { useBookings } from "@/components/providers/BookingsProvider";
 import { useServices } from "@/components/providers/ServicesProvider";
 import { useTeam } from "@/components/providers/TeamProvider";
 import { teamPayments as seed } from "@/data/dummy";
+import { useDbCollection } from "@/hooks/useDbCollection";
 import { teamChargeForAssignment } from "@/lib/charges";
 import { appendPaidHistory, paymentStatusFromPaid, payoutKey } from "@/lib/paymentHistory";
 import type { TeamPayment } from "@/types";
@@ -34,12 +35,13 @@ export function TeamPaymentsProvider({ children }: { children: React.ReactNode }
   const { rows: bookings } = useBookings();
   const { rows: packages } = useServices();
   const { rows: team } = useTeam();
-  const [rows, setRows] = useState<TeamPayment[]>(() => withHistory(seed));
+  const { rows, ready, replaceRows } = useDbCollection("team_payments", withHistory(seed));
 
   useEffect(() => {
-    setRows((prev) => {
+    if (!ready) return;
+    replaceRows((prev) => {
       const assignmentKeys = new Set(assignments.map((row) => payoutKey(row)));
-      let next = prev.filter((row) => assignmentKeys.has(payoutKey(row)));
+      let next = withHistory(prev).filter((row) => assignmentKeys.has(payoutKey(row)));
       let changed = next.length !== prev.length;
 
       next = next.map((row) => {
@@ -82,29 +84,33 @@ export function TeamPaymentsProvider({ children }: { children: React.ReactNode }
         changed = true;
       }
 
-      return changed ? [...created, ...next] : prev;
+      if (!changed) return prev;
+      return [...created, ...next];
     });
-  }, [assignments, bookings, packages, team]);
+  }, [assignments, bookings, packages, ready, replaceRows, team]);
 
-  const updateRow = useCallback((id: number, patch: Partial<TeamPayment>) => {
-    setRows((prev) =>
-      prev.map((row) => {
-        if (row.id !== id) return row;
-        const paid = patch.paid ?? row.paid;
-        const dueDate = patch.due_date ?? row.due_date;
-        const amount = patch.amount ?? row.amount;
-        return {
-          ...row,
-          ...patch,
-          paid,
-          due_date: dueDate,
-          amount,
-          history: appendPaidHistory(row.history, row.paid, paid),
-          status: patch.status ?? paymentStatusFromPaid(amount, paid, dueDate),
-        };
-      }),
-    );
-  }, []);
+  const updateRow = useCallback(
+    (id: number, patch: Partial<TeamPayment>) => {
+      replaceRows((prev) =>
+        prev.map((row) => {
+          if (row.id !== id) return row;
+          const paid = patch.paid ?? row.paid;
+          const dueDate = patch.due_date ?? row.due_date;
+          const amount = patch.amount ?? row.amount;
+          return {
+            ...row,
+            ...patch,
+            paid,
+            due_date: dueDate,
+            amount,
+            history: appendPaidHistory(row.history, row.paid, paid),
+            status: patch.status ?? paymentStatusFromPaid(amount, paid, dueDate),
+          };
+        }),
+      );
+    },
+    [replaceRows],
+  );
 
   const value = useMemo(() => ({ rows, updateRow }), [rows, updateRow]);
 

@@ -7,7 +7,7 @@ import type { SessionUser } from "@/types";
 interface AuthContextValue {
   user: SessionUser | null;
   ready: boolean;
-  login: (email: string, password: string) => { ok: boolean; message?: string };
+  login: (email: string, password: string) => Promise<{ ok: boolean; message?: string }>;
   logout: () => void;
 }
 
@@ -26,10 +26,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => ({
       user,
       ready,
-      login: (email, password) => {
-        const next = authenticate(email, password);
+      login: async (email, password) => {
+        const next = await authenticate(email, password);
         if (!next) {
-          return { ok: false, message: "Invalid email or password. Use the demo credentials below." };
+          return { ok: false, message: "Invalid email or password." };
         }
         writeSession(next);
         setUser(next);

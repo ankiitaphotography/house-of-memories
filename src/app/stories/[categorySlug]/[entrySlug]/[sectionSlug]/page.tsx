@@ -11,15 +11,25 @@ import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
-import { getCategoryBySlug, getEntryBySlug, getSectionBySlug, publishedEntries } from "@/data/portfolio";
+import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PhotoLightbox, SectionHeading } from "@/components/website/portfolio/PhotoLightbox";
 import { WebsiteChrome, ink, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 export default function StorySectionPage() {
   const params = useParams<{ categorySlug: string; entrySlug: string; sectionSlug: string }>();
-  const category = getCategoryBySlug(params.categorySlug);
-  const entry = getEntryBySlug(params.entrySlug, publishedEntries());
-  const section = entry ? getSectionBySlug(entry, params.sectionSlug) : undefined;
+  const { categories, entries } = usePortfolio();
+  const category = useMemo(
+    () => categories.find((item) => item.slug === params.categorySlug),
+    [categories, params.categorySlug],
+  );
+  const entry = useMemo(
+    () => entries.find((item) => item.slug === params.entrySlug && item.status === "Published"),
+    [entries, params.entrySlug],
+  );
+  const section = useMemo(
+    () => entry?.sections.find((item) => item.slug === params.sectionSlug),
+    [entry, params.sectionSlug],
+  );
   const [sort, setSort] = useState("newest");
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 

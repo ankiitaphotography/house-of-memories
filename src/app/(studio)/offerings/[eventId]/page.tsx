@@ -19,7 +19,6 @@ import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { packageTierFields } from "@/data/forms";
-import { compareRowsForEvent, tiersForEvent } from "@/data/packages";
 import { formatINR } from "@/lib/format";
 import type { PackageTier } from "@/types";
 
@@ -39,8 +38,20 @@ export default function OfferingEventDetailPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [selected, setSelected] = useState<PackageTier | null>(null);
 
-  const eventTiers = useMemo(() => tiersForEvent(eventId, tiers), [eventId, tiers]);
-  const rows = useMemo(() => compareRowsForEvent(eventId, compareRows), [eventId, compareRows]);
+  const eventTiers = useMemo(
+    () =>
+      tiers
+        .filter((tier) => tier.event_id === eventId)
+        .sort((a, b) => a.display_order - b.display_order),
+    [eventId, tiers],
+  );
+  const rows = useMemo(
+    () =>
+      compareRows
+        .filter((row) => row.event_id === eventId)
+        .sort((a, b) => a.display_order - b.display_order),
+    [compareRows, eventId],
+  );
 
   if (!event) {
     return (

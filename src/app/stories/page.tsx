@@ -4,12 +4,14 @@ import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
-import { portfolioCategories, publishedEntries } from "@/data/portfolio";
+import { useMemo } from "react";
+import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { SectionHeading } from "@/components/website/portfolio/PhotoLightbox";
 import { WebsiteChrome, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 export default function StoriesHomePage() {
-  const published = publishedEntries();
+  const { categories, entries } = usePortfolio();
+  const published = useMemo(() => entries.filter((entry) => entry.status === "Published"), [entries]);
 
   return (
     <WebsiteChrome>
@@ -21,7 +23,7 @@ export default function StoriesHomePage() {
         />
 
         <Grid container spacing={2}>
-          {portfolioCategories.map((category) => {
+          {categories.map((category) => {
             const count = published.filter((entry) => entry.category_id === category.id).length;
             return (
               <Grid key={category.id} size={{ xs: 12, sm: 6, md: 4 }}>

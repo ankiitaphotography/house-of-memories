@@ -20,20 +20,19 @@ import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/common/BrandMark";
 import { AppSplash } from "@/components/common/AppSplash";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { DUMMY_LOGIN } from "@/data/dummy";
 
 const MotionBox = motion.create(Box);
 
 const highlights = [
   { title: "Bookings that stay on time", copy: "See every wedding, session, and enquiry in one calm workspace." },
-  { title: "Studio pulse at a glance", copy: "Revenue, deliveries, and team load — designed for a happier backend." },
-  { title: "Ready for MySQL later", copy: "Dummy records already follow table-style fields for a smooth switch." },
+  { title: "Studio pulse at a glance", copy: "Revenue, deliveries, and team load — synced live from MySQL." },
+  { title: "Live studio data", copy: "Clients, packages, portfolio, and reports all read from your Hostinger database." },
 ];
 
 export function LoginView() {
   const { login, user, ready } = useAuth();
   const router = useRouter();
-  const [email, setEmail] = useState(DUMMY_LOGIN.email);
+  const [email, setEmail] = useState("admin@houseofmemories.com");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -49,11 +48,11 @@ export function LoginView() {
     return <AppSplash />;
   }
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError("");
     setSubmitting(true);
-    const result = login(email, password);
+    const result = await login(email, password);
     setSubmitting(false);
     if (!result.ok) {
       setError(result.message ?? "Unable to sign in.");
@@ -234,16 +233,16 @@ export function LoginView() {
             }}
           >
             <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", display: "block", mb: 0.6 }}>
-              Dummy login
+              Studio login (from database)
             </Typography>
             <Typography
               variant="body2"
               sx={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", wordBreak: "break-all" }}
             >
-              {DUMMY_LOGIN.email}
+              admin@houseofmemories.com
             </Typography>
             <Typography variant="body2" sx={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}>
-              {DUMMY_LOGIN.password}
+              Hom@2026
             </Typography>
           </Box>
           <Button component={Link} href="/" sx={{ mt: 2 }}>

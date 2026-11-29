@@ -16,11 +16,11 @@ import { StatusChip } from "@/components/common/StatusChip";
 import { StatusDialog } from "@/components/common/StatusDialog";
 import { StatusTabs } from "@/components/common/StatusTabs";
 import { useClients } from "@/components/providers/ClientsProvider";
+import { useEnquiries } from "@/components/providers/EnquiriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { useServices } from "@/components/providers/ServicesProvider";
-import { enquiries as seed, teamMembers } from "@/data/dummy";
+import { useTeam } from "@/components/providers/TeamProvider";
 import { ENQUIRY_STATUSES, getEnquiryFields, num } from "@/data/forms";
-import { useLocalRows } from "@/hooks/useLocalRows";
 import { useStatusFilter } from "@/hooks/useStatusFilter";
 import { formatDate, formatDayMonth, formatINR, isPastDate, parseDateList } from "@/lib/format";
 import type { BookingType, Column, Enquiry } from "@/types";
@@ -29,11 +29,12 @@ export default function EnquiriesPage() {
   const { notify } = useFeedback();
   const { upsertFromEnquiry } = useClients();
   const { rows: packages } = useServices();
-  const { rows, addRow, updateRow, deleteRow } = useLocalRows(seed);
+  const { rows: teamMembers } = useTeam();
+  const { rows, addRow, updateRow, deleteRow } = useEnquiries();
   const [formOpen, setFormOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [selected, setSelected] = useState<Enquiry | null>(null);
-  const teamNames = useMemo(() => teamMembers.map((member) => member.name), []);
+  const teamNames = useMemo(() => teamMembers.map((member) => member.name), [teamMembers]);
   const enquiryFields = useMemo(() => getEnquiryFields(teamNames, packages), [packages, teamNames]);
   const { query, setQuery, statusTab, setStatusTab, counts, visible } = useStatusFilter(
     rows,

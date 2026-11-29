@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useContext, useMemo } from "react";
 import { bookings as seed } from "@/data/dummy";
+import { useDbCollection } from "@/hooks/useDbCollection";
 import type { Booking } from "@/types";
 
 interface BookingsContextValue {
@@ -14,25 +15,8 @@ interface BookingsContextValue {
 const BookingsContext = createContext<BookingsContextValue | undefined>(undefined);
 
 export function BookingsProvider({ children }: { children: React.ReactNode }) {
-  const [rows, setRows] = useState<Booking[]>(() => seed);
-
-  const addRow = useCallback((factory: (id: number) => Booking) => {
-    setRows((prev) => {
-      const id = Math.max(0, ...prev.map((row) => row.id)) + 1;
-      return [factory(id), ...prev];
-    });
-  }, []);
-
-  const updateRow = useCallback((id: number, patch: Partial<Booking>) => {
-    setRows((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
-  }, []);
-
-  const deleteRow = useCallback((id: number) => {
-    setRows((prev) => prev.filter((row) => row.id !== id));
-  }, []);
-
+  const { rows, addRow, updateRow, deleteRow } = useDbCollection("bookings", seed);
   const value = useMemo(() => ({ rows, addRow, updateRow, deleteRow }), [rows, addRow, updateRow, deleteRow]);
-
   return <BookingsContext.Provider value={value}>{children}</BookingsContext.Provider>;
 }
 

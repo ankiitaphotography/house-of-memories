@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
 import {
   packageAddons as addonSeed,
   packageCompareRows as compareSeed,
@@ -8,6 +8,7 @@ import {
   packageSiteMeta as metaSeed,
   packageTiers as tierSeed,
 } from "@/data/packages";
+import { useDbCollection, useDbDocument } from "@/hooks/useDbCollection";
 import type {
   PackageAddon,
   PackageCompareRow,
@@ -22,6 +23,7 @@ interface PackageOfferingsContextValue {
   compareRows: PackageCompareRow[];
   addons: PackageAddon[];
   meta: PackageSiteMeta;
+  ready: boolean;
   addEvent: (factory: (id: number) => PackageEvent) => void;
   updateEvent: (id: number, patch: Partial<PackageEvent>) => void;
   deleteEvent: (id: number) => void;
@@ -38,74 +40,102 @@ interface PackageOfferingsContextValue {
 const PackageOfferingsContext = createContext<PackageOfferingsContextValue | undefined>(undefined);
 
 export function PackageOfferingsProvider({ children }: { children: React.ReactNode }) {
-  const [events, setEvents] = useState<PackageEvent[]>(() => eventSeed);
-  const [tiers, setTiers] = useState<PackageTier[]>(() => tierSeed);
-  const [compareRows, setCompareRowsState] = useState<PackageCompareRow[]>(() => compareSeed);
-  const [addons, setAddons] = useState<PackageAddon[]>(() => addonSeed);
-  const [meta, setMeta] = useState<PackageSiteMeta>(() => metaSeed);
+  const {
+    rows: events,
+    ready: eventsReady,
+    replaceRows: replaceEvents,
+  } = useDbCollection("package_events", eventSeed);
+  const {
+    rows: tiers,
+    ready: tiersReady,
+    addRow: addTier,
+    updateRow: updateTier,
+    deleteRow: deleteTier,
+    replaceRows: replaceTiers,
+  } = useDbCollection("package_tiers", tierSeed);
+  const {
+    rows: compareRows,
+    ready: compareReady,
+    replaceRows: replaceCompare,
+  } = useDbCollection("package_compare", compareSeed);
+  const {
+    rows: addons,
+    ready: addonsReady,
+    replaceRows: replaceAddons,
+  } = useDbCollection("package_addons", addonSeed);
+  const { data: meta, ready: metaReady, replace: replaceMeta } = useDbDocument("package_meta", metaSeed);
 
-  const addEvent = useCallback((factory: (id: number) => PackageEvent) => {
-    setEvents((prev) => {
-      const id = Math.max(0, ...prev.map((row) => row.id)) + 1;
-      return [...prev, factory(id)].sort((a, b) => a.display_order - b.display_order);
-    });
-  }, []);
+  const addEvent = useCallback(
+    (factory: (id: number) => PackageEvent) => {
+      replaceEvents((prev) => {
+        const id = Math.max(0, ...prev.map((row) => row.id)) + 1;
+        return [...prev, factory(id)].sort((a, b) => a.display_order - b.display_order);
+      });
+    },
+    [replaceEvents],
+  );
 
-  const updateEvent = useCallback((id: number, patch: Partial<PackageEvent>) => {
-    setEvents((prev) =>
-      prev
-        .map((row) => (row.id === id ? { ...row, ...patch } : row))
-        .sort((a, b) => a.display_order - b.display_order),
-    );
-  }, []);
+  const updateEvent = useCallback(
+    (id: number, patch: Partial<PackageEvent>) => {
+      replaceEvents((prev) =>
+        prev
+          .map((row) => (row.id === id ? { ...row, ...patch } : row))
+          .sort((a, b) => a.display_order - b.display_order),
+      );
+    },
+    [replaceEvents],
+  );
 
-  const deleteEvent = useCallback((id: number) => {
-    setEvents((prev) => prev.filter((row) => row.id !== id));
-    setTiers((prev) => prev.filter((row) => row.event_id !== id));
-    setCompareRowsState((prev) => prev.filter((row) => row.event_id !== id));
-  }, []);
+  const deleteEvent = useCallback(
+    (id: number) => {
+      replaceEvents((prev) => prev.filter((row) => row.id !== id));
+      replaceTiers((prev) => prev.filter((row) => row.event_id !== id));
+      replaceCompare((prev) => prev.filter((row) => row.event_id !== id));
+    },
+    [replaceCompare, replaceEvents, replaceTiers],
+  );
 
-  const addTier = useCallback((factory: (id: number) => PackageTier) => {
-    setTiers((prev) => {
-      const id = Math.max(0, ...prev.map((row) => row.id)) + 1;
-      return [...prev, factory(id)];
-    });
-  }, []);
+  const setCompareRows = useCallback(
+    (eventId: number, rows: PackageCompareRow[]) => {
+      replaceCompare((prev) => [...prev.filter((row) => row.event_id !== eventId), ...rows]);
+    },
+    [replaceCompare],
+  );
 
-  const updateTier = useCallback((id: number, patch: Partial<PackageTier>) => {
-    setTiers((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
-  }, []);
+  const addAddon = useCallback(
+    (factory: (id: number) => PackageAddon) => {
+      replaceAddons((prev) => {
+        const id = Math.max(0, ...prev.map((row) => row.id)) + 1;
+        return [...prev, factory(id)].sort((a, b) => a.display_order - b.display_order);
+      });
+    },
+    [replaceAddons],
+  );
 
-  const deleteTier = useCallback((id: number) => {
-    setTiers((prev) => prev.filter((row) => row.id !== id));
-  }, []);
+  const updateAddon = useCallback(
+    (id: number, patch: Partial<PackageAddon>) => {
+      replaceAddons((prev) =>
+        prev
+          .map((row) => (row.id === id ? { ...row, ...patch } : row))
+          .sort((a, b) => a.display_order - b.display_order),
+      );
+    },
+    [replaceAddons],
+  );
 
-  const setCompareRows = useCallback((eventId: number, rows: PackageCompareRow[]) => {
-    setCompareRowsState((prev) => [...prev.filter((row) => row.event_id !== eventId), ...rows]);
-  }, []);
+  const deleteAddon = useCallback(
+    (id: number) => {
+      replaceAddons((prev) => prev.filter((row) => row.id !== id));
+    },
+    [replaceAddons],
+  );
 
-  const addAddon = useCallback((factory: (id: number) => PackageAddon) => {
-    setAddons((prev) => {
-      const id = Math.max(0, ...prev.map((row) => row.id)) + 1;
-      return [...prev, factory(id)].sort((a, b) => a.display_order - b.display_order);
-    });
-  }, []);
-
-  const updateAddon = useCallback((id: number, patch: Partial<PackageAddon>) => {
-    setAddons((prev) =>
-      prev
-        .map((row) => (row.id === id ? { ...row, ...patch } : row))
-        .sort((a, b) => a.display_order - b.display_order),
-    );
-  }, []);
-
-  const deleteAddon = useCallback((id: number) => {
-    setAddons((prev) => prev.filter((row) => row.id !== id));
-  }, []);
-
-  const updateMeta = useCallback((patch: Partial<PackageSiteMeta>) => {
-    setMeta((prev) => ({ ...prev, ...patch }));
-  }, []);
+  const updateMeta = useCallback(
+    (patch: Partial<PackageSiteMeta>) => {
+      replaceMeta((prev) => ({ ...prev, ...patch }));
+    },
+    [replaceMeta],
+  );
 
   const value = useMemo(
     () => ({
@@ -114,6 +144,7 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
       compareRows,
       addons,
       meta,
+      ready: eventsReady && tiersReady && compareReady && addonsReady && metaReady,
       addEvent,
       updateEvent,
       deleteEvent,
@@ -132,6 +163,11 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
       compareRows,
       addons,
       meta,
+      eventsReady,
+      tiersReady,
+      compareReady,
+      addonsReady,
+      metaReady,
       addEvent,
       updateEvent,
       deleteEvent,

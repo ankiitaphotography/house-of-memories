@@ -1,4 +1,3 @@
-import { DUMMY_LOGIN, dummySessionUser } from "@/data/dummy";
 import type { SessionUser } from "@/types";
 
 export const AUTH_STORAGE_KEY = "hom.session";
@@ -21,14 +20,14 @@ export function clearSession() {
   window.localStorage.removeItem(AUTH_STORAGE_KEY);
 }
 
-export function authenticate(email: string, password: string): SessionUser | null {
-  const normalized = email.trim().toLowerCase();
-  const validEmail =
-    normalized === DUMMY_LOGIN.email || normalized === "admin";
-  const validPassword = password === DUMMY_LOGIN.password || password === "admin123";
+export async function authenticate(email: string, password: string): Promise<SessionUser | null> {
+  const response = await fetch("/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, password }),
+  });
 
-  if (validEmail && validPassword) {
-    return dummySessionUser;
-  }
-  return null;
+  if (!response.ok) return null;
+  const payload = (await response.json()) as { user?: SessionUser };
+  return payload.user ?? null;
 }

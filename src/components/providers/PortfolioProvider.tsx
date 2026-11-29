@@ -1,12 +1,14 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
 import { portfolioCategories as categorySeed, portfolioEntries as entrySeed } from "@/data/portfolio";
+import { useDbCollection } from "@/hooks/useDbCollection";
 import type { PortfolioCategory, PortfolioEntry, PortfolioPhoto, PortfolioSection } from "@/types";
 
 interface PortfolioContextValue {
   categories: PortfolioCategory[];
   entries: PortfolioEntry[];
+  ready: boolean;
   addEntry: (factory: (id: number) => PortfolioEntry) => void;
   updateEntry: (id: number, patch: Partial<PortfolioEntry>) => void;
   deleteEntry: (id: number) => void;
@@ -20,75 +22,87 @@ interface PortfolioContextValue {
 const PortfolioContext = createContext<PortfolioContextValue | undefined>(undefined);
 
 export function PortfolioProvider({ children }: { children: React.ReactNode }) {
-  const [categories, setCategories] = useState<PortfolioCategory[]>(() => categorySeed);
-  const [entries, setEntries] = useState<PortfolioEntry[]>(() => entrySeed);
+  const {
+    rows: categories,
+    ready: categoriesReady,
+    replaceRows: replaceCategories,
+  } = useDbCollection("portfolio_categories", categorySeed);
+  const {
+    rows: entries,
+    ready: entriesReady,
+    addRow: addEntry,
+    updateRow: updateEntry,
+    deleteRow: deleteEntry,
+    replaceRows: replaceEntries,
+  } = useDbCollection("portfolio_entries", entrySeed);
 
-  const addEntry = useCallback((factory: (id: number) => PortfolioEntry) => {
-    setEntries((prev) => {
-      const id = Math.max(0, ...prev.map((row) => row.id)) + 1;
-      return [factory(id), ...prev];
-    });
-  }, []);
+  const addCategory = useCallback(
+    (factory: (id: number) => PortfolioCategory) => {
+      replaceCategories((prev) => {
+        const id = Math.max(0, ...prev.map((row) => row.id)) + 1;
+        return [...prev, factory(id)].sort((a, b) => a.display_order - b.display_order);
+      });
+    },
+    [replaceCategories],
+  );
 
-  const updateEntry = useCallback((id: number, patch: Partial<PortfolioEntry>) => {
-    setEntries((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
-  }, []);
+  const updateCategory = useCallback(
+    (id: number, patch: Partial<PortfolioCategory>) => {
+      replaceCategories((prev) =>
+        prev
+          .map((row) => (row.id === id ? { ...row, ...patch } : row))
+          .sort((a, b) => a.display_order - b.display_order),
+      );
+    },
+    [replaceCategories],
+  );
 
-  const deleteEntry = useCallback((id: number) => {
-    setEntries((prev) => prev.filter((row) => row.id !== id));
-  }, []);
+  const deleteCategory = useCallback(
+    (id: number) => {
+      replaceCategories((prev) => prev.filter((row) => row.id !== id));
+    },
+    [replaceCategories],
+  );
 
-  const updateSection = useCallback((entryId: number, sectionId: number, patch: Partial<PortfolioSection>) => {
-    setEntries((prev) =>
-      prev.map((entry) => {
-        if (entry.id !== entryId) return entry;
-        return {
-          ...entry,
-          sections: entry.sections.map((section) =>
-            section.id === sectionId ? { ...section, ...patch } : section,
-          ),
-        };
-      }),
-    );
-  }, []);
+  const updateSection = useCallback(
+    (entryId: number, sectionId: number, patch: Partial<PortfolioSection>) => {
+      replaceEntries((prev) =>
+        prev.map((entry) => {
+          if (entry.id !== entryId) return entry;
+          return {
+            ...entry,
+            sections: entry.sections.map((section) =>
+              section.id === sectionId ? { ...section, ...patch } : section,
+            ),
+          };
+        }),
+      );
+    },
+    [replaceEntries],
+  );
 
-  const setSectionPhotos = useCallback((entryId: number, sectionId: number, photos: PortfolioPhoto[]) => {
-    setEntries((prev) =>
-      prev.map((entry) => {
-        if (entry.id !== entryId) return entry;
-        return {
-          ...entry,
-          sections: entry.sections.map((section) =>
-            section.id === sectionId ? { ...section, photos } : section,
-          ),
-        };
-      }),
-    );
-  }, []);
-
-  const addCategory = useCallback((factory: (id: number) => PortfolioCategory) => {
-    setCategories((prev) => {
-      const id = Math.max(0, ...prev.map((row) => row.id)) + 1;
-      return [...prev, factory(id)].sort((a, b) => a.display_order - b.display_order);
-    });
-  }, []);
-
-  const updateCategory = useCallback((id: number, patch: Partial<PortfolioCategory>) => {
-    setCategories((prev) =>
-      prev
-        .map((row) => (row.id === id ? { ...row, ...patch } : row))
-        .sort((a, b) => a.display_order - b.display_order),
-    );
-  }, []);
-
-  const deleteCategory = useCallback((id: number) => {
-    setCategories((prev) => prev.filter((row) => row.id !== id));
-  }, []);
+  const setSectionPhotos = useCallback(
+    (entryId: number, sectionId: number, photos: PortfolioPhoto[]) => {
+      replaceEntries((prev) =>
+        prev.map((entry) => {
+          if (entry.id !== entryId) return entry;
+          return {
+            ...entry,
+            sections: entry.sections.map((section) =>
+              section.id === sectionId ? { ...section, photos } : section,
+            ),
+          };
+        }),
+      );
+    },
+    [replaceEntries],
+  );
 
   const value = useMemo(
     () => ({
       categories,
       entries,
+      ready: categoriesReady && entriesReady,
       addEntry,
       updateEntry,
       deleteEntry,
@@ -101,6 +115,8 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     [
       categories,
       entries,
+      categoriesReady,
+      entriesReady,
       addEntry,
       updateEntry,
       deleteEntry,

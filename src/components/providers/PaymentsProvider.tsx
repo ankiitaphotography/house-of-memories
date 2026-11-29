@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import { useBookings } from "@/components/providers/BookingsProvider";
 import { payments as seed } from "@/data/dummy";
 import { bookingNeedsClientPayment } from "@/data/forms";
+import { useDbCollection } from "@/hooks/useDbCollection";
 import { todayKey } from "@/lib/format";
 import { appendPaidHistory, paymentStatusFromPaid } from "@/lib/paymentHistory";
 import type { Payment } from "@/types";
@@ -29,12 +30,13 @@ function withHistory(rows: Payment[]) {
 
 export function PaymentsProvider({ children }: { children: React.ReactNode }) {
   const { rows: bookings } = useBookings();
-  const [rows, setRows] = useState<Payment[]>(() => withHistory(seed));
+  const { rows, ready, replaceRows } = useDbCollection("payments", withHistory(seed));
 
   useEffect(() => {
-    setRows((prev) => {
+    if (!ready) return;
+    replaceRows((prev) => {
       const needed = bookings.filter((booking) => bookingNeedsClientPayment(booking.status));
-      let next = prev;
+      let next = withHistory(prev);
       let changed = false;
 
       next = next.map((row) => {
@@ -74,29 +76,33 @@ export function PaymentsProvider({ children }: { children: React.ReactNode }) {
         changed = true;
       }
 
-      return changed ? [...created, ...next] : prev;
+      if (!changed) return prev;
+      return [...created, ...next];
     });
-  }, [bookings]);
+  }, [bookings, ready, replaceRows]);
 
-  const updateRow = useCallback((id: number, patch: Partial<Payment>) => {
-    setRows((prev) =>
-      prev.map((row) => {
-        if (row.id !== id) return row;
-        const paid = patch.paid ?? row.paid;
-        const dueDate = patch.due_date ?? row.due_date;
-        const amount = patch.amount ?? row.amount;
-        return {
-          ...row,
-          ...patch,
-          paid,
-          due_date: dueDate,
-          amount,
-          history: appendPaidHistory(row.history, row.paid, paid),
-          status: patch.status ?? paymentStatusFromPaid(amount, paid, dueDate),
-        };
-      }),
-    );
-  }, []);
+  const updateRow = useCallback(
+    (id: number, patch: Partial<Payment>) => {
+      replaceRows((prev) =>
+        prev.map((row) => {
+          if (row.id !== id) return row;
+          const paid = patch.paid ?? row.paid;
+          const dueDate = patch.due_date ?? row.due_date;
+          const amount = patch.amount ?? row.amount;
+          return {
+            ...row,
+            ...patch,
+            paid,
+            due_date: dueDate,
+            amount,
+            history: appendPaidHistory(row.history, row.paid, paid),
+            status: patch.status ?? paymentStatusFromPaid(amount, paid, dueDate),
+          };
+        }),
+      );
+    },
+    [replaceRows],
+  );
 
   const value = useMemo(() => ({ rows, updateRow }), [rows, updateRow]);
 

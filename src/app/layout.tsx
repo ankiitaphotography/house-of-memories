@@ -3,6 +3,7 @@ import { NavigationLoader } from "@/components/common/NavigationLoader";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import { FeedbackProvider } from "@/components/providers/FeedbackProvider";
 import { ThemeRegistry } from "@/components/providers/ThemeRegistry";
+import { WebsiteDataProviders } from "@/components/providers/WebsiteDataProviders";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -30,8 +31,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeRegistry>
           <AuthProvider>
             <FeedbackProvider>
-              <NavigationLoader />
-              {children}
+              <WebsiteDataProviders>
+                <NavigationLoader />
+                {children}
+              </WebsiteDataProviders>
             </FeedbackProvider>
           </AuthProvider>
         </ThemeRegistry>

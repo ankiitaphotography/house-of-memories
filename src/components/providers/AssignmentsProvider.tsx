@@ -1,7 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { assignments as seed, teamMembers } from "@/data/dummy";
+import { createContext, useCallback, useContext, useMemo } from "react";
+import { useTeam } from "@/components/providers/TeamProvider";
+import { assignments as seed } from "@/data/dummy";
+import { useDbCollection } from "@/hooks/useDbCollection";
 import type { Assignment, TeamMember } from "@/types";
 
 export interface DateAssignmentDraft {
@@ -48,26 +50,12 @@ export function isMemberBusyOnDate(
 }
 
 export function AssignmentsProvider({ children }: { children: React.ReactNode }) {
-  const [rows, setRows] = useState<Assignment[]>(() => seed);
-
-  const addRow = useCallback((factory: (id: number) => Assignment) => {
-    setRows((prev) => {
-      const id = Math.max(0, ...prev.map((row) => row.id)) + 1;
-      return [factory(id), ...prev];
-    });
-  }, []);
-
-  const updateRow = useCallback((id: number, patch: Partial<Assignment>) => {
-    setRows((prev) => prev.map((row) => (row.id === id ? { ...row, ...patch } : row)));
-  }, []);
-
-  const deleteRow = useCallback((id: number) => {
-    setRows((prev) => prev.filter((row) => row.id !== id));
-  }, []);
+  const { rows: teamMembers } = useTeam();
+  const { rows, addRow, updateRow, deleteRow, replaceRows } = useDbCollection("assignments", seed);
 
   const syncBookingAssignments = useCallback(
     (bookingCode: string, details: { event_type: string; location: string }, drafts: DateAssignmentDraft[]) => {
-      setRows((prev) => {
+      replaceRows((prev) => {
         const keep = prev.filter((row) => row.booking_code !== bookingCode);
         let nextId = Math.max(0, ...prev.map((row) => row.id));
         const synced = drafts.flatMap((draft) =>
@@ -95,7 +83,7 @@ export function AssignmentsProvider({ children }: { children: React.ReactNode })
         return [...synced, ...keep];
       });
     },
-    [],
+    [replaceRows, teamMembers],
   );
 
   const value = useMemo(

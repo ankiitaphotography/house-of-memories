@@ -8,10 +8,12 @@ import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { BookingStatusChart } from "@/components/dashboard/BookingStatusChart";
-import { reportMonthlyRevenue } from "@/data/dummy";
+import { useAnalytics } from "@/components/providers/AnalyticsProvider";
 import { formatINR } from "@/lib/format";
 
 export default function ReportsPage() {
+  const { reportMonthlyRevenue } = useAnalytics();
+
   return (
     <AnimatedPage>
       <PageHeader title="Reports" subtitle="Monthly revenue and booking status for the studio." />

@@ -7,15 +7,26 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { entriesForCategory, getCategoryBySlug } from "@/data/portfolio";
+import { useMemo } from "react";
+import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { formatDate } from "@/lib/format";
 import { SectionHeading } from "@/components/website/portfolio/PhotoLightbox";
 import { WebsiteChrome, ink, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 export default function CategoryStoriesPage() {
   const params = useParams<{ categorySlug: string }>();
-  const category = getCategoryBySlug(params.categorySlug);
-  const stories = category ? entriesForCategory(category.id) : [];
+  const { categories, entries } = usePortfolio();
+  const category = useMemo(
+    () => categories.find((item) => item.slug === params.categorySlug),
+    [categories, params.categorySlug],
+  );
+  const stories = useMemo(
+    () =>
+      category
+        ? entries.filter((entry) => entry.category_id === category.id && entry.status === "Published")
+        : [],
+    [category, entries],
+  );
 
   if (!category) {
     return (

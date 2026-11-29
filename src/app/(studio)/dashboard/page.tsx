@@ -7,12 +7,13 @@ import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { BookingStatusChart } from "@/components/dashboard/BookingStatusChart";
 import { MonthlyBookingChart } from "@/components/dashboard/MonthlyBookingChart";
 import { StatCard } from "@/components/dashboard/StatCard";
+import { useAnalytics } from "@/components/providers/AnalyticsProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { dashboardStats } from "@/data/dummy";
 import { formatINR, formatINRCompact, formatLongDate, formatNumber, greetingForHour } from "@/lib/format";
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { stats } = useAnalytics();
 
   return (
     <AnimatedPage>
@@ -53,15 +54,15 @@ export default function DashboardPage() {
         <Grid size={{ xs: 6, lg: 3 }} sx={{ minWidth: 0 }}>
           <StatCard
             label="Total Bookings"
-            value={formatNumber(dashboardStats.totalBookings)}
-            trend={dashboardStats.bookingsTrend}
+            value={formatNumber(stats.totalBookings)}
+            trend={stats.bookingsTrend}
             delay={0.04}
           />
         </Grid>
         <Grid size={{ xs: 6, lg: 3 }} sx={{ minWidth: 0 }}>
           <StatCard
             label="Upcoming Events"
-            value={formatNumber(dashboardStats.upcomingEvents)}
+            value={formatNumber(stats.upcomingEvents)}
             hint="Next 30 days"
             delay={0.08}
           />
@@ -69,33 +70,33 @@ export default function DashboardPage() {
         <Grid size={{ xs: 6, lg: 3 }} sx={{ minWidth: 0 }}>
           <StatCard
             label="Total Revenue"
-            value={formatINR(dashboardStats.totalRevenue)}
-            compactValue={formatINRCompact(dashboardStats.totalRevenue)}
-            trend={dashboardStats.revenueTrend}
+            value={formatINR(stats.totalRevenue)}
+            compactValue={formatINRCompact(stats.totalRevenue)}
+            trend={stats.revenueTrend}
             delay={0.12}
           />
         </Grid>
         <Grid size={{ xs: 6, lg: 3 }} sx={{ minWidth: 0 }}>
           <StatCard
             label="Pending Payments"
-            value={formatINR(dashboardStats.pendingPayments)}
-            compactValue={formatINRCompact(dashboardStats.pendingPayments)}
-            trend={dashboardStats.pendingTrend}
+            value={formatINR(stats.pendingPayments)}
+            compactValue={formatINRCompact(stats.pendingPayments)}
+            trend={stats.pendingTrend}
             trendTone="warn"
             delay={0.16}
           />
         </Grid>
         <Grid size={{ xs: 6, lg: 3 }} sx={{ minWidth: 0 }}>
-          <StatCard label="Active Deliveries" value={formatNumber(dashboardStats.activeDeliveries)} delay={0.2} />
+          <StatCard label="Active Deliveries" value={formatNumber(stats.activeDeliveries)} delay={0.2} />
         </Grid>
         <Grid size={{ xs: 6, lg: 3 }} sx={{ minWidth: 0 }}>
-          <StatCard label="Team Members" value={formatNumber(dashboardStats.teamMembers)} delay={0.24} />
+          <StatCard label="Team Members" value={formatNumber(stats.teamMembers)} delay={0.24} />
         </Grid>
         <Grid size={{ xs: 6, lg: 3 }} sx={{ minWidth: 0 }}>
-          <StatCard label="New Enquiries" value={formatNumber(dashboardStats.newEnquiries)} delay={0.28} />
+          <StatCard label="New Enquiries" value={formatNumber(stats.newEnquiries)} delay={0.28} />
         </Grid>
         <Grid size={{ xs: 6, lg: 3 }} sx={{ minWidth: 0 }}>
-          <StatCard label="Total Clients" value={formatNumber(dashboardStats.totalClients)} delay={0.32} />
+          <StatCard label="Total Clients" value={formatNumber(stats.totalClients)} delay={0.32} />
         </Grid>
         <Grid size={{ xs: 12, lg: 7 }} sx={{ minWidth: 0 }}>
           <MonthlyBookingChart />

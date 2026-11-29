@@ -7,7 +7,7 @@ import { useTheme } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { Cell, Pie, PieChart, ResponsiveContainer } from "recharts";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
-import { bookingStatusSlices, dashboardStats } from "@/data/dummy";
+import { useAnalytics } from "@/components/providers/AnalyticsProvider";
 import { formatNumber } from "@/lib/format";
 
 export function BookingStatusChart() {
@@ -16,6 +16,7 @@ export function BookingStatusChart() {
   const pieSize = compact ? 180 : 220;
   const inner = compact ? 56 : 68;
   const outer = compact ? 80 : 96;
+  const { stats, bookingStatusSlices } = useAnalytics();
 
   return (
     <SurfaceCard sx={{ height: "100%", minHeight: { xs: 300, sm: 360 } }}>
@@ -56,7 +57,7 @@ export function BookingStatusChart() {
           >
             <Box>
               <Typography sx={{ fontWeight: 800, letterSpacing: "-0.04em", fontSize: { xs: 20, sm: 24 } }}>
-                {formatNumber(dashboardStats.totalBookings)}
+                {formatNumber(stats.totalBookings)}
               </Typography>
               <Typography variant="caption" color="text.secondary">
                 Total
