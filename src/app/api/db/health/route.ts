@@ -13,8 +13,21 @@ export async function GET() {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Database unavailable";
     const hint = message.includes("Access denied")
-      ? "On Hostinger set DATABASE_HOST=127.0.0.1 (not srv....hstgr.io). Also quote passwords that contain #."
+      ? [
+          "Hostinger Node is connecting from IP 2a02:4780:11:1234::97.",
+          "Option A (recommended for Hostinger Node): keep DATABASE_HOST=srv1643.hstgr.io and in hPanel → Databases → External connections allow that IPv6 (or %).",
+          "Option B: if MySQL is on the same machine, set DATABASE_HOST=127.0.0.1.",
+          'Also set DATABASE_PASSWORD="Jh+pqV#NW5" with quotes so # is not cut.',
+        ].join(" ")
       : undefined;
-    return NextResponse.json({ ok: false, error: message, hint }, { status: 503 });
+    return NextResponse.json(
+      {
+        ok: false,
+        error: message,
+        host: process.env.DATABASE_HOST || null,
+        hint,
+      },
+      { status: 503 },
+    );
   }
 }
