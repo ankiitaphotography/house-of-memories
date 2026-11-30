@@ -18,14 +18,17 @@ function env(name: string) {
 export function getPool() {
   if (pool) return pool;
 
-  const host = env("DATABASE_HOST");
+  const configuredHost = env("DATABASE_HOST");
   const user = env("DATABASE_USER");
   const password = env("DATABASE_PASSWORD");
   const database = env("DATABASE_NAME");
 
-  if (!host || !user || !password || !database) {
+  if (!configuredHost || !user || !password || !database) {
     throw new Error("Missing DATABASE_* environment variables");
   }
+
+  // localhost → 127.0.0.1 avoids IPv6 (::1) auth issues on Hostinger Node.
+  const host = configuredHost === "localhost" ? "127.0.0.1" : configuredHost;
 
   pool = mysql.createPool({
     host,
@@ -36,8 +39,8 @@ export function getPool() {
     waitForConnections: true,
     connectionLimit: 5,
     timezone: "Z",
-    // Prefer IPv4 on Hostinger (avoids some ::1 / IPv6 auth mismatches).
-    ...(host === "localhost" ? { host: "127.0.0.1" } : {}),
+    // Force IPv4 so Hostinger External MySQL allowlist (IPv4) matches.
+    family: 4,
   });
 
   return pool;
