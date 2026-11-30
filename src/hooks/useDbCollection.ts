@@ -1,17 +1,18 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { apiUrl } from "@/lib/api";
 import type { StoreCollection } from "@/lib/store";
 
 async function fetchCollection<T>(collection: StoreCollection, fallback: T): Promise<T> {
-  const response = await fetch(`/api/store/${collection}`, { cache: "no-store" });
+  const response = await fetch(apiUrl(`/store/${collection}`), { cache: "no-store" });
   if (!response.ok) return fallback;
   const data = (await response.json()) as T | null;
   return data == null ? fallback : data;
 }
 
 async function saveCollection<T>(collection: StoreCollection, data: T) {
-  const response = await fetch(`/api/store/${collection}`, {
+  const response = await fetch(apiUrl(`/store/${collection}`), {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),

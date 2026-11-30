@@ -1,3 +1,4 @@
+import { apiUrl } from "@/lib/api";
 import type { SessionUser } from "@/types";
 
 export const AUTH_STORAGE_KEY = "hom.session";
@@ -21,7 +22,7 @@ export function clearSession() {
 }
 
 export async function authenticate(email: string, password: string): Promise<SessionUser | null> {
-  const response = await fetch("/api/auth/login", {
+  const response = await fetch(apiUrl("/auth/login"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ email, password }),
