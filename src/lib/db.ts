@@ -1,6 +1,8 @@
+import { lookup } from "dns/promises";
 import mysql, { type Pool, type ResultSetHeader, type RowDataPacket } from "mysql2/promise";
 
 let pool: Pool | null = null;
+let poolPromise: Promise<Pool> | null = null;
 
 function env(name: string) {
   const value = process.env[name]?.trim();
@@ -15,9 +17,18 @@ function env(name: string) {
   return value;
 }
 
-export function getPool() {
-  if (pool) return pool;
+async function resolveHost(host: string) {
+  if (host === "localhost") return "127.0.0.1";
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return host;
+  try {
+    const result = await lookup(host, { family: 4 });
+    return result.address;
+  } catch {
+    return host;
+  }
+}
 
+async function createPool() {
   const configuredHost = env("DATABASE_HOST");
   const user = env("DATABASE_USER");
   const password = env("DATABASE_PASSWORD");
@@ -27,10 +38,9 @@ export function getPool() {
     throw new Error("Missing DATABASE_* environment variables");
   }
 
-  // localhost → 127.0.0.1 avoids IPv6 (::1) auth issues on Hostinger Node.
-  const host = configuredHost === "localhost" ? "127.0.0.1" : configuredHost;
+  const host = await resolveHost(configuredHost);
 
-  pool = mysql.createPool({
+  return mysql.createPool({
     host,
     port: Number(env("DATABASE_PORT") || 3306),
     user,
@@ -39,19 +49,31 @@ export function getPool() {
     waitForConnections: true,
     connectionLimit: 5,
     timezone: "Z",
-    // Force IPv4 so Hostinger External MySQL allowlist (IPv4) matches.
-    family: 4,
   });
+}
 
-  return pool;
+export async function getPool() {
+  if (pool) return pool;
+  if (!poolPromise) {
+    poolPromise = createPool()
+      .then((created) => {
+        pool = created;
+        return created;
+      })
+      .catch((error) => {
+        poolPromise = null;
+        throw error;
+      });
+  }
+  return poolPromise;
 }
 
 export async function queryRows<T extends RowDataPacket[]>(sql: string, params?: unknown[]) {
-  const [rows] = await getPool().query<T>(sql, params as never);
+  const [rows] = await (await getPool()).query<T>(sql, params as never);
   return rows;
 }
 
 export async function execute(sql: string, params?: unknown[]) {
-  const [result] = await getPool().execute<ResultSetHeader>(sql, params as never);
+  const [result] = await (await getPool()).execute<ResultSetHeader>(sql, params as never);
   return result;
 }

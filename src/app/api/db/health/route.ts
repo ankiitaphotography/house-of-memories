@@ -14,10 +14,11 @@ export async function GET() {
     const message = error instanceof Error ? error.message : "Database unavailable";
     const hint = message.includes("Access denied")
       ? [
-          "Hostinger Node is connecting from IP 2a02:4780:11:1234::97.",
-          "Option A (recommended for Hostinger Node): keep DATABASE_HOST=srv1643.hstgr.io and in hPanel → Databases → External connections allow that IPv6 (or %).",
-          "Option B: if MySQL is on the same machine, set DATABASE_HOST=127.0.0.1.",
-          'Also set DATABASE_PASSWORD="Jh+pqV#NW5" with quotes so # is not cut.',
+          "MySQL is blocking client IP 2a02:4780:11:1234::97 (this is NOT 82.112.232.231).",
+          "In hPanel → Databases → External connections, allow exactly: 2a02:4780:11:1234::97",
+          "Or allow % for a quick test.",
+          "82.112.232.231 is the server IP (optional DATABASE_HOST), not the client IP to whitelist.",
+          'Keep DATABASE_PASSWORD="Jh+pqV#NW5" quoted.',
         ].join(" ")
       : undefined;
     return NextResponse.json(

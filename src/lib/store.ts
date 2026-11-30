@@ -774,7 +774,7 @@ export async function setCollection<T>(collection: StoreCollection, data: T) {
 }
 
 export async function pingDatabase() {
-  const pool = getPool();
+  const pool = await getPool();
   const connection = await pool.getConnection();
   try {
     await connection.ping();
