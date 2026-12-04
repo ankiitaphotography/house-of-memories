@@ -36,6 +36,8 @@ export interface FormField {
   options?: string[];
   optionsFrom?: { field: string; options: Record<string, string[]> };
   fillFields?: Record<string, Record<string, string>>;
+  /** When set, fillFields are looked up as `${values[fillKeyFrom]}||${selectedValue}`. */
+  fillKeyFrom?: string;
   showWhen?: { field: string; equals: string };
   minField?: string;
   disabled?: boolean;
@@ -135,11 +137,16 @@ export function FormDialog({
     return undefined;
   };
 
+  const fillLookupKey = (field: FormField, selected: string, draft: Record<string, string>) => {
+    if (field.fillKeyFrom) return `${draft[field.fillKeyFrom] ?? ""}||${selected}`;
+    return selected;
+  };
+
   const applyFieldValue = (field: FormField, next: string) => {
     setAutoQuery((current) => ({ ...current, [field.name]: next }));
     setValues((current) => {
       const updated = { ...current, [field.name]: next };
-      Object.assign(updated, field.fillFields?.[next] ?? {});
+      Object.assign(updated, field.fillFields?.[fillLookupKey(field, next, updated)] ?? {});
       for (const other of fields) {
         if (other.minField === field.name && updated[other.name] && updated[other.name] < next) {
           updated[other.name] = next;
@@ -148,6 +155,11 @@ export function FormDialog({
           const allowed = other.optionsFrom.options[next] ?? [];
           if (updated[other.name] && !allowed.includes(updated[other.name])) {
             updated[other.name] = "";
+          } else if (updated[other.name] && other.fillFields) {
+            Object.assign(
+              updated,
+              other.fillFields[fillLookupKey(other, updated[other.name], updated)] ?? {},
+            );
           }
         }
       }

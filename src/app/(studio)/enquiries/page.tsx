@@ -20,7 +20,7 @@ import { useCategories } from "@/components/providers/CategoriesProvider";
 import { useClients } from "@/components/providers/ClientsProvider";
 import { useEnquiries } from "@/components/providers/EnquiriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
-import { useServices } from "@/components/providers/ServicesProvider";
+import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { useTeam } from "@/components/providers/TeamProvider";
 import { ENQUIRY_STATUSES, getEnquiryFields, num } from "@/data/forms";
 import { useStatusFilter } from "@/hooks/useStatusFilter";
@@ -30,8 +30,8 @@ import type { BookingType, Column, Enquiry } from "@/types";
 export default function EnquiriesPage() {
   const { notify } = useFeedback();
   const { upsertFromEnquiry } = useClients();
-  const { rows: packages } = useServices();
   const { names: eventTypes } = useCategories();
+  const { events: packageEvents, tiers: packageTiers } = usePackageOfferings();
   const { rows: teamMembers } = useTeam();
   const { rows: bookings, ready: bookingsReady, addRow: addBooking } = useBookings();
   const { rows, ready: enquiriesReady, refresh, addRow, updateRow, deleteRow } = useEnquiries();
@@ -40,8 +40,8 @@ export default function EnquiriesPage() {
   const [selected, setSelected] = useState<Enquiry | null>(null);
   const teamNames = useMemo(() => teamMembers.map((member) => member.name), [teamMembers]);
   const enquiryFields = useMemo(
-    () => getEnquiryFields(teamNames, packages, eventTypes),
-    [eventTypes, packages, teamNames],
+    () => getEnquiryFields(teamNames, eventTypes, packageEvents, packageTiers),
+    [eventTypes, packageEvents, packageTiers, teamNames],
   );
   const { query, setQuery, statusTab, setStatusTab, counts, visible } = useStatusFilter(
     rows,

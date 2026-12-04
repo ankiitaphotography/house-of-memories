@@ -40,10 +40,9 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    label: "Services & Packages",
+    label: "Packages",
     icon: Inventory2RoundedIcon,
     children: [
-      { label: "Booking Catalog", href: "/services", icon: Inventory2RoundedIcon },
       { label: "Website Events", href: "/offerings", icon: EventNoteRoundedIcon },
       { label: "Add-ons", href: "/offerings/addons", icon: ExtensionRoundedIcon },
     ],

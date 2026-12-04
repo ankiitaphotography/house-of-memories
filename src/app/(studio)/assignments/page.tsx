@@ -15,7 +15,7 @@ import { isMemberBusyOnDate, useAssignments } from "@/components/providers/Assig
 import { useBookings } from "@/components/providers/BookingsProvider";
 import { useCategories } from "@/components/providers/CategoriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
-import { useServices } from "@/components/providers/ServicesProvider";
+import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { useTeam } from "@/components/providers/TeamProvider";
 import { ASSIGNMENT_STATUSES, getAssignmentFields } from "@/data/forms";
 import { useStatusFilter } from "@/hooks/useStatusFilter";
@@ -26,7 +26,7 @@ export default function AssignmentsPage() {
   const { notify } = useFeedback();
   const { rows, refresh, addRow, updateRow, deleteRow } = useAssignments();
   const { rows: bookings } = useBookings();
-  const { rows: packages } = useServices();
+  const { events: packageEvents, tiers: packageTiers } = usePackageOfferings();
   const { names: eventTypes } = useCategories();
   const { rows: team } = useTeam();
   const assignmentFields = useMemo(
@@ -47,7 +47,7 @@ export default function AssignmentsPage() {
     <AnimatedPage>
       <PageHeader
         title="Team Assignments"
-        subtitle="Package bookings pay per day. Service bookings pay per hour from the offering duration."
+        subtitle="Day-based website packages pay per day. Hour/minute durations pay per hour."
         onRefresh={async () => {
           await refresh();
           notify("Assignments refreshed.");
@@ -72,7 +72,7 @@ export default function AssignmentsPage() {
       <AssignmentGroupsTable
         rows={visible}
         resetKey={`${statusTab}-${query}`}
-        chargeFor={(row) => teamChargeForAssignment(row, bookings, packages, team)}
+        chargeFor={(row) => teamChargeForAssignment(row, bookings, packageEvents, packageTiers, team)}
         onEdit={(row) => {
           setSelected(row);
           setFormOpen(true);

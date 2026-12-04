@@ -9,7 +9,6 @@ import { ClientsProvider } from "@/components/providers/ClientsProvider";
 import { DeliveriesProvider } from "@/components/providers/DeliveriesProvider";
 import { EnquiriesProvider } from "@/components/providers/EnquiriesProvider";
 import { PaymentsProvider } from "@/components/providers/PaymentsProvider";
-import { ServicesProvider } from "@/components/providers/ServicesProvider";
 import { TeamPaymentsProvider } from "@/components/providers/TeamPaymentsProvider";
 import { TeamProvider } from "@/components/providers/TeamProvider";
 
@@ -17,25 +16,23 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
   return (
     <AuthGuard>
       <ClientsProvider>
-        <ServicesProvider>
-          <TeamProvider>
-            <BookingsProvider>
-              <AssignmentsProvider>
-                <PaymentsProvider>
-                  <TeamPaymentsProvider>
-                    <DeliveriesProvider>
-                      <EnquiriesProvider>
-                        <AnalyticsProvider>
-                          <AppShell>{children}</AppShell>
-                        </AnalyticsProvider>
-                      </EnquiriesProvider>
-                    </DeliveriesProvider>
-                  </TeamPaymentsProvider>
-                </PaymentsProvider>
-              </AssignmentsProvider>
-            </BookingsProvider>
-          </TeamProvider>
-        </ServicesProvider>
+        <TeamProvider>
+          <BookingsProvider>
+            <AssignmentsProvider>
+              <PaymentsProvider>
+                <TeamPaymentsProvider>
+                  <DeliveriesProvider>
+                    <EnquiriesProvider>
+                      <AnalyticsProvider>
+                        <AppShell>{children}</AppShell>
+                      </AnalyticsProvider>
+                    </EnquiriesProvider>
+                  </DeliveriesProvider>
+                </TeamPaymentsProvider>
+              </PaymentsProvider>
+            </AssignmentsProvider>
+          </BookingsProvider>
+        </TeamProvider>
       </ClientsProvider>
     </AuthGuard>
   );

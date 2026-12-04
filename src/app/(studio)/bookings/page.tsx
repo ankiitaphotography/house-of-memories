@@ -22,7 +22,6 @@ import { useCategories } from "@/components/providers/CategoriesProvider";
 import { useClients } from "@/components/providers/ClientsProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
-import { useServices } from "@/components/providers/ServicesProvider";
 import { useTeam } from "@/components/providers/TeamProvider";
 import { BOOKING_STATUSES, bookingNeedsAssignments, clientFields, getBookingFields, num } from "@/data/forms";
 import { formatDate, formatDayMonth, formatINR, isPastDate, parseDateList } from "@/lib/format";
@@ -34,9 +33,8 @@ function BookingsPageInner() {
   const { notify } = useFeedback();
   const { rows, refresh, addRow, updateRow, deleteRow } = useBookings();
   const { rows: assignmentRows, syncBookingAssignments } = useAssignments();
-  const { rows: packages } = useServices();
   const { names: eventTypes } = useCategories();
-  const { addons } = usePackageOfferings();
+  const { events: packageEvents, tiers: packageTiers, addons } = usePackageOfferings();
   const { rows: clients, addRow: addClient } = useClients();
   const { rows: teamMembers } = useTeam();
   const activeAddons = useMemo(
@@ -65,13 +63,24 @@ function BookingsPageInner() {
   }, []);
   const bookingFields = useMemo(
     () =>
-      getBookingFields(teamNames, packages, clientNames, {
+      getBookingFields(teamNames, clientNames, {
         lockClient: Boolean(selected),
         onAddClient: openClientForm,
         eventTypes,
         addonNames,
+        packageEvents,
+        packageTiers,
       }),
-    [addonNames, clientNames, eventTypes, openClientForm, packages, selected, teamNames],
+    [
+      addonNames,
+      clientNames,
+      eventTypes,
+      openClientForm,
+      packageEvents,
+      packageTiers,
+      selected,
+      teamNames,
+    ],
   );
   const formDefaults = useMemo(
     () => selected ?? { status: "Enquiry" as const, booking_type: "Own" as const, event_dates: presetDates },

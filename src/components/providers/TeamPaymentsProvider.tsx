@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo } from "react";
 import { useAssignments } from "@/components/providers/AssignmentsProvider";
 import { useBookings } from "@/components/providers/BookingsProvider";
-import { useServices } from "@/components/providers/ServicesProvider";
+import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { useTeam } from "@/components/providers/TeamProvider";
 import { teamPayments as seed } from "@/data/dummy";
 import { useDbCollection } from "@/hooks/useDbCollection";
@@ -34,7 +34,7 @@ function withHistory(rows: TeamPayment[]) {
 export function TeamPaymentsProvider({ children }: { children: React.ReactNode }) {
   const { rows: assignments } = useAssignments();
   const { rows: bookings } = useBookings();
-  const { rows: packages } = useServices();
+  const { events: packageEvents, tiers: packageTiers } = usePackageOfferings();
   const { rows: team } = useTeam();
   const { rows, ready, refresh, replaceRows } = useDbCollection("team_payments", withHistory(seed));
 
@@ -48,7 +48,7 @@ export function TeamPaymentsProvider({ children }: { children: React.ReactNode }
       next = next.map((row) => {
         const assignment = assignments.find((item) => payoutKey(item) === payoutKey(row));
         if (!assignment) return row;
-        const charge = teamChargeForAssignment(assignment, bookings, packages, team);
+        const charge = teamChargeForAssignment(assignment, bookings, packageEvents, packageTiers, team);
         if (row.amount === charge.amount && row.basis === charge.basis) return row;
         changed = true;
         return {
@@ -66,7 +66,7 @@ export function TeamPaymentsProvider({ children }: { children: React.ReactNode }
 
       for (const assignment of assignments) {
         if (existingKeys.has(payoutKey(assignment))) continue;
-        const charge = teamChargeForAssignment(assignment, bookings, packages, team);
+        const charge = teamChargeForAssignment(assignment, bookings, packageEvents, packageTiers, team);
         nextId += 1;
         payoutCursor = [...created, ...next];
         created.push({
@@ -88,7 +88,7 @@ export function TeamPaymentsProvider({ children }: { children: React.ReactNode }
       if (!changed) return prev;
       return [...created, ...next];
     });
-  }, [assignments, bookings, packages, ready, replaceRows, team]);
+  }, [assignments, bookings, packageEvents, packageTiers, ready, replaceRows, team]);
 
   const updateRow = useCallback(
     (id: number, patch: Partial<TeamPayment>) => {

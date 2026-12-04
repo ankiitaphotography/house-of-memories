@@ -1,5 +1,12 @@
 import type { FormField } from "@/components/common/FormDialog";
-import type { BookingStatus, BookingType, DeliveryStatus, PaymentStatus, ServicePackage } from "@/types";
+import type {
+  BookingStatus,
+  BookingType,
+  DeliveryStatus,
+  PackageEvent,
+  PackageTier,
+  PaymentStatus,
+} from "@/types";
 
 /** Fallback only — prefer live names from useCategories().names */
 export const EVENT_TYPES = ["Wedding", "Pre-Wedding", "Maternity", "Birthday", "Corporate", "Baby Shoot"];
@@ -32,7 +39,6 @@ export const TEAM_STATUSES = ["Available", "On Shoot", "On Leave"];
 export const ASSIGNMENT_STATUSES = ["Scheduled", "In Progress", "Done"];
 export const ENQUIRY_STATUSES = ["New", "Follow-up", "Converted", "Lost"];
 export const TEAM_ROLES = ["Studio Admin", "Manager", "Photographer", "Videographer", "Editor"];
-export const PACKAGE_CATEGORIES = ["Service", "Package"];
 export const PORTFOLIO_CATEGORIES = [
   "Weddings",
   "Pre-Wedding",
@@ -52,30 +58,39 @@ export const PORTFOLIO_PUBLISH_STATUSES = ["Published", "Draft"];
 export const ACTIVE_STATUSES = ["Active", "Inactive"];
 export const ENQUIRY_SOURCES = ["Instagram", "Website", "Referral", "WhatsApp", "Walk-in"];
 
-export function packageChoicesByEvent(packages: ServicePackage[]) {
+/** Website package tiers grouped by category name (e.g. Wedding → Essential / Signature). */
+export function packageChoicesByCategory(events: PackageEvent[], tiers: PackageTier[]) {
   const options: Record<string, string[]> = {};
   const prices: Record<string, Record<string, string>> = {};
-  for (const item of packages) {
-    if (!item.active) continue;
-    if (!options[item.event_type]) options[item.event_type] = [];
-    options[item.event_type].push(item.name);
-    prices[item.name] = { amount: String(item.price) };
+  for (const event of events) {
+    const eventTiers = tiers
+      .filter((tier) => tier.event_id === event.id && tier.active)
+      .sort((a, b) => a.display_order - b.display_order);
+    if (!eventTiers.length) continue;
+    options[event.name] = eventTiers.map((tier) => tier.name);
+    for (const tier of eventTiers) {
+      prices[`${event.name}||${tier.name}`] = { amount: String(tier.price) };
+    }
   }
   return { options, prices };
 }
 
 export function getBookingFields(
   teamNames: string[],
-  packages: ServicePackage[] = [],
   clientNames: string[] = [],
   settings: {
     lockClient?: boolean;
     onAddClient?: (query: string) => void;
     eventTypes?: string[];
     addonNames?: string[];
+    packageEvents?: PackageEvent[];
+    packageTiers?: PackageTier[];
   } = {},
 ): FormField[] {
-  const { options, prices } = packageChoicesByEvent(packages);
+  const { options, prices } = packageChoicesByCategory(
+    settings.packageEvents ?? [],
+    settings.packageTiers ?? [],
+  );
   const eventTypes = settings.eventTypes !== undefined ? settings.eventTypes : EVENT_TYPES;
   const addonNames = settings.addonNames ?? [];
   return [
@@ -99,6 +114,8 @@ export function getBookingFields(
       required: true,
       optionsFrom: { field: "event_type", options },
       fillFields: prices,
+      fillKeyFrom: "event_type",
+      helperText: "Packages from Website Events for the selected category.",
     },
     { name: "amount", label: "Amount", type: "number", required: true },
     { name: "booking_type", label: "Booking type", type: "select", options: BOOKING_TYPES, required: true },
@@ -116,7 +133,9 @@ export function getBookingFields(
       label: "Add-on package",
       type: "multiselect",
       options: addonNames,
-      helperText: addonNames.length ? "Optional — pick one or more add-ons." : "No active add-ons yet. Manage them under Website Events → Add-ons.",
+      helperText: addonNames.length
+        ? "Optional — pick one or more add-ons."
+        : "No active add-ons yet. Manage them under Website Events → Add-ons.",
     },
   ];
 }
@@ -128,23 +147,6 @@ export const clientFields: FormField[] = [
   { name: "venue", label: "Venue", required: true },
   { name: "events", label: "Events", type: "number" },
 ];
-
-export function getServiceFields(eventTypes: string[]): FormField[] {
-  return [
-    { name: "name", label: "Name", required: true },
-    { name: "category", label: "Type", type: "select", options: PACKAGE_CATEGORIES, required: true },
-    {
-      name: "event_type",
-      label: "Event type",
-      type: "select",
-      options: eventTypes,
-      required: true,
-    },
-    { name: "duration", label: "Duration", required: true },
-    { name: "price", label: "Price", type: "number", required: true },
-    { name: "active", label: "Status", type: "select", options: ACTIVE_STATUSES, required: true },
-  ];
-}
 
 export const teamFields: FormField[] = [
   { name: "name", label: "Name", required: true },
@@ -270,10 +272,11 @@ export const packageAddonFields: FormField[] = [
 
 export function getEnquiryFields(
   teamNames: string[],
-  packages: ServicePackage[] = [],
   eventTypes: string[] = EVENT_TYPES,
+  packageEvents: PackageEvent[] = [],
+  packageTiers: PackageTier[] = [],
 ): FormField[] {
-  const { options, prices } = packageChoicesByEvent(packages);
+  const { options, prices } = packageChoicesByCategory(packageEvents, packageTiers);
   return [
     { name: "name", label: "Client name", required: true },
     { name: "phone", label: "Phone", required: true },
@@ -294,6 +297,8 @@ export function getEnquiryFields(
       required: true,
       optionsFrom: { field: "event_type", options },
       fillFields: prices,
+      fillKeyFrom: "event_type",
+      helperText: "Packages from Website Events for the selected category.",
     },
     { name: "amount", label: "Amount", type: "number", required: true },
     { name: "booking_type", label: "Booking type", type: "select", options: BOOKING_TYPES, required: true },

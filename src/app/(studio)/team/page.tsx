@@ -81,7 +81,7 @@ export default function TeamPage() {
     <AnimatedPage>
       <PageHeader
         title="Team Management"
-        subtitle="Per-day rates apply to packages. Per-hour rates apply to services."
+        subtitle="Per-day rates apply to day packages. Per-hour rates apply when the package duration is hours/minutes."
         onRefresh={async () => {
           await refresh();
           notify("Team refreshed.");

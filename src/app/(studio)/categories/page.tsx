@@ -21,7 +21,6 @@ import { useCategories, type GlobalCategory } from "@/components/providers/Categ
 import { useEnquiries } from "@/components/providers/EnquiriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
-import { useServices } from "@/components/providers/ServicesProvider";
 import { packageEventFields } from "@/data/forms";
 
 function slugify(value: string) {
@@ -35,7 +34,6 @@ export default function CategoriesPage() {
   const { notify } = useFeedback();
   const { categories, refresh, addCategory, updateCategory, deleteCategory } = useCategories();
   const { tiers } = usePackageOfferings();
-  const { replaceRows: replaceServices } = useServices();
   const { replaceRows: replaceBookings } = useBookings();
   const { replaceRows: replaceEnquiries } = useEnquiries();
   const { replaceRows: replaceAssignments } = useAssignments();
@@ -57,9 +55,6 @@ export default function CategoriesPage() {
 
   const renameEventType = (previousName: string, nextName: string) => {
     if (previousName === nextName) return;
-    replaceServices((prev) =>
-      prev.map((row) => (row.event_type === previousName ? { ...row, event_type: nextName } : row)),
-    );
     replaceBookings((prev) =>
       prev.map((row) => (row.event_type === previousName ? { ...row, event_type: nextName } : row)),
     );
@@ -72,7 +67,6 @@ export default function CategoriesPage() {
   };
 
   const removeEventTypeEverywhere = (name: string) => {
-    replaceServices((prev) => prev.filter((row) => row.event_type !== name));
     replaceBookings((prev) =>
       prev.map((row) => (row.event_type === name ? { ...row, event_type: "" } : row)),
     );
@@ -88,7 +82,7 @@ export default function CategoriesPage() {
     <AnimatedPage>
       <PageHeader
         title="Categories"
-        subtitle="One list for booking catalog event types, website package events, and portfolio categories."
+        subtitle="One list for booking event types, website package events, and portfolio categories."
         onRefresh={async () => {
           await refresh();
           notify("Categories refreshed.");
@@ -156,7 +150,7 @@ export default function CategoriesPage() {
                     onDelete={() => {
                       const removed = deleteCategory(category.id);
                       if (removed) removeEventTypeEverywhere(removed.name);
-                      notify("Category removed from packages, portfolio, and catalog listings.");
+                      notify("Category removed from website packages and portfolio.");
                     }}
                   />
                 </Stack>

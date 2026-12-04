@@ -1,5 +1,5 @@
 import { formatINR } from "@/lib/format";
-import type { Assignment, Booking, ServicePackage, TeamMember } from "@/types";
+import type { Assignment, Booking, PackageEvent, PackageTier, TeamMember } from "@/types";
 
 export interface TeamCharge {
   basis: "Per day" | "Per hour";
@@ -7,8 +7,18 @@ export interface TeamCharge {
   amount: number;
 }
 
+export interface BookingOffering {
+  name: string;
+  duration: string;
+  price: number;
+  hourly: boolean;
+}
+
 export function parseDurationHours(duration: string) {
-  const match = duration.trim().toLowerCase().match(/([\d.]+)\s*(min|mins|minute|minutes|hour|hours|hr|hrs|day|days)?/);
+  const match = duration
+    .trim()
+    .toLowerCase()
+    .match(/([\d.]+)\s*(min|mins|minute|minutes|hour|hours|hr|hrs|day|days)?/);
   if (!match) return 1;
   const value = Number(match[1]);
   if (!Number.isFinite(value) || value <= 0) return 1;
@@ -23,15 +33,47 @@ export function formatHours(hours: number) {
   return `${rounded} hr${hours === 1 ? "" : "s"}`;
 }
 
-export function offeringForPackage(packages: ServicePackage[], packageName: string) {
-  return packages.find((item) => item.name === packageName);
+function isHourlyDuration(duration: string) {
+  return /hour|hr|min/i.test(duration) && !/day/i.test(duration);
 }
 
-export function teamChargeForOffering(member: TeamMember | undefined, offering: ServicePackage | undefined): TeamCharge {
+export function offeringForBooking(
+  events: PackageEvent[],
+  tiers: PackageTier[],
+  booking: Pick<Booking, "event_type" | "package_name"> | undefined,
+): BookingOffering | undefined {
+  if (!booking?.package_name) return undefined;
+  const event = events.find((item) => item.name === booking.event_type);
+  if (!event) return undefined;
+  const tier = tiers.find(
+    (item) => item.event_id === event.id && item.name === booking.package_name && item.active,
+  );
+  if (!tier) {
+    const anyTier = tiers.find((item) => item.name === booking.package_name);
+    if (!anyTier) return undefined;
+    return {
+      name: anyTier.name,
+      duration: anyTier.duration,
+      price: anyTier.price,
+      hourly: isHourlyDuration(anyTier.duration),
+    };
+  }
+  return {
+    name: tier.name,
+    duration: tier.duration,
+    price: tier.price,
+    hourly: isHourlyDuration(tier.duration),
+  };
+}
+
+export function teamChargeForOffering(
+  member: TeamMember | undefined,
+  offering: BookingOffering | undefined,
+): TeamCharge {
   if (!member) {
     return { basis: "Per day", rateLabel: "—", amount: 0 };
   }
-  if (offering?.category === "Service") {
+  if (offering?.hourly) {
     const hours = parseDurationHours(offering.duration);
     return {
       basis: "Per hour",
@@ -49,11 +91,12 @@ export function teamChargeForOffering(member: TeamMember | undefined, offering: 
 export function teamChargeForAssignment(
   assignment: Assignment,
   bookings: Booking[],
-  packages: ServicePackage[],
+  events: PackageEvent[],
+  tiers: PackageTier[],
   team: TeamMember[],
 ) {
   const booking = bookings.find((item) => item.booking_code === assignment.booking_code);
-  const offering = offeringForPackage(packages, booking?.package_name ?? "");
+  const offering = offeringForBooking(events, tiers, booking);
   const member = team.find((item) => item.name === assignment.member_name);
   return teamChargeForOffering(member, offering);
 }
