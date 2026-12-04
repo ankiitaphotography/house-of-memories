@@ -14,9 +14,11 @@ export interface DateAssignmentDraft {
 
 interface AssignmentsContextValue {
   rows: Assignment[];
+  refresh: () => Promise<void>;
   addRow: (factory: (id: number) => Assignment) => void;
   updateRow: (id: number, patch: Partial<Assignment>) => void;
   deleteRow: (id: number) => void;
+  replaceRows: (next: Assignment[] | ((prev: Assignment[]) => Assignment[])) => void;
   syncBookingAssignments: (
     bookingCode: string,
     details: { event_type: string; location: string },
@@ -51,7 +53,10 @@ export function isMemberBusyOnDate(
 
 export function AssignmentsProvider({ children }: { children: React.ReactNode }) {
   const { rows: teamMembers } = useTeam();
-  const { rows, addRow, updateRow, deleteRow, replaceRows } = useDbCollection("assignments", seed);
+  const { rows, refresh, addRow, updateRow, deleteRow, replaceRows } = useDbCollection(
+    "assignments",
+    seed,
+  );
 
   const syncBookingAssignments = useCallback(
     (bookingCode: string, details: { event_type: string; location: string }, drafts: DateAssignmentDraft[]) => {
@@ -87,8 +92,8 @@ export function AssignmentsProvider({ children }: { children: React.ReactNode })
   );
 
   const value = useMemo(
-    () => ({ rows, addRow, updateRow, deleteRow, syncBookingAssignments }),
-    [rows, addRow, updateRow, deleteRow, syncBookingAssignments],
+    () => ({ rows, refresh, addRow, updateRow, deleteRow, replaceRows, syncBookingAssignments }),
+    [rows, refresh, addRow, updateRow, deleteRow, replaceRows, syncBookingAssignments],
   );
 
   return <AssignmentsContext.Provider value={value}>{children}</AssignmentsContext.Provider>;

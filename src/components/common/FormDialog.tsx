@@ -31,7 +31,7 @@ import type { Assignment, TeamMember } from "@/types";
 export interface FormField {
   name: string;
   label: string;
-  type?: "text" | "number" | "date" | "dates" | "select" | "autocomplete" | "textarea";
+  type?: "text" | "number" | "date" | "dates" | "select" | "multiselect" | "autocomplete" | "textarea";
   required?: boolean;
   options?: string[];
   optionsFrom?: { field: string; options: Record<string, string[]> };
@@ -312,6 +312,31 @@ export function FormDialog({
                       </Typography>
                     )}
                   </Stack>
+                </Grid>
+              ) : field.type === "multiselect" ? (
+                <Grid key={field.name} size={{ xs: 12, sm: 6 }}>
+                  <Autocomplete
+                    multiple
+                    options={selectOptions(field)}
+                    value={(values[field.name] ?? "").split(",").map((part) => part.trim()).filter(Boolean)}
+                    disabled={Boolean(field.disabled)}
+                    onChange={(_, next) => applyFieldValue(field, next.join(","))}
+                    slotProps={{ chip: { size: "small" } }}
+                    renderValue={(selected, getItemProps) =>
+                      selected.map((option, index) => {
+                        const { key, ...itemProps } = getItemProps({ index });
+                        return <Chip key={key} size="small" label={option} {...itemProps} />;
+                      })
+                    }
+                    renderInput={(params) => (
+                      <TextField
+                        {...params}
+                        label={field.label}
+                        required={field.required}
+                        helperText={fieldHelperText(field) ?? "Optional — pick one or more add-ons."}
+                      />
+                    )}
+                  />
                 </Grid>
               ) : field.type === "autocomplete" ? (
                 <Grid key={field.name} size={{ xs: 12, sm: 6 }}>

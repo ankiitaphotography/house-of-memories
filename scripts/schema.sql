@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   event_dates LONGTEXT NOT NULL,
   venue VARCHAR(255) NOT NULL,
   package_name VARCHAR(191) NOT NULL,
+  addons LONGTEXT NOT NULL,
   booking_type VARCHAR(32) NOT NULL,
   referred_by VARCHAR(191) NOT NULL DEFAULT '',
   status VARCHAR(64) NOT NULL,

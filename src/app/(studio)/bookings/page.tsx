@@ -18,8 +18,10 @@ import { StatusDialog } from "@/components/common/StatusDialog";
 import { StatusTabs } from "@/components/common/StatusTabs";
 import { useAssignments, type DateAssignmentDraft } from "@/components/providers/AssignmentsProvider";
 import { useBookings } from "@/components/providers/BookingsProvider";
+import { useCategories } from "@/components/providers/CategoriesProvider";
 import { useClients } from "@/components/providers/ClientsProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { useServices } from "@/components/providers/ServicesProvider";
 import { useTeam } from "@/components/providers/TeamProvider";
 import { BOOKING_STATUSES, bookingNeedsAssignments, clientFields, getBookingFields, num } from "@/data/forms";
@@ -30,11 +32,18 @@ const EMPTY_ASSIGNMENT_DRAFTS: DateAssignmentDraft[] = [];
 
 function BookingsPageInner() {
   const { notify } = useFeedback();
-  const { rows, addRow, updateRow, deleteRow } = useBookings();
+  const { rows, refresh, addRow, updateRow, deleteRow } = useBookings();
   const { rows: assignmentRows, syncBookingAssignments } = useAssignments();
   const { rows: packages } = useServices();
+  const { names: eventTypes } = useCategories();
+  const { addons } = usePackageOfferings();
   const { rows: clients, addRow: addClient } = useClients();
   const { rows: teamMembers } = useTeam();
+  const activeAddons = useMemo(
+    () => addons.filter((addon) => addon.active).sort((a, b) => a.display_order - b.display_order),
+    [addons],
+  );
+  const addonNames = useMemo(() => activeAddons.map((addon) => addon.name), [activeAddons]);
   const searchParams = useSearchParams();
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -59,8 +68,10 @@ function BookingsPageInner() {
       getBookingFields(teamNames, packages, clientNames, {
         lockClient: Boolean(selected),
         onAddClient: openClientForm,
+        eventTypes,
+        addonNames,
       }),
-    [clientNames, openClientForm, packages, selected, teamNames],
+    [addonNames, clientNames, eventTypes, openClientForm, packages, selected, teamNames],
   );
   const formDefaults = useMemo(
     () => selected ?? { status: "Enquiry" as const, booking_type: "Own" as const, event_dates: presetDates },
@@ -135,6 +146,7 @@ function BookingsPageInner() {
           <Typography sx={{ fontWeight: 700 }}>{row.booking_code}</Typography>
           <Typography variant="caption" color="text.secondary">
             {row.package_name}
+            {row.addons?.length ? ` · ${row.addons.join(", ")}` : ""}
           </Typography>
         </Box>
       ),
@@ -202,6 +214,10 @@ function BookingsPageInner() {
       <PageHeader
         title="Bookings"
         subtitle="Filter by status. Exposing bookings need a team referral."
+        onRefresh={async () => {
+          await refresh();
+          notify("Bookings refreshed.");
+        }}
         action={
           <Button
             variant="contained"
@@ -257,6 +273,10 @@ function BookingsPageInner() {
           }
           const bookingType = values.booking_type as BookingType;
           const client = clients.find((item) => item.name === values.client_name);
+          const selectedAddons = (values.addons ?? "")
+            .split(",")
+            .map((part) => part.trim())
+            .filter(Boolean);
           const patch = {
             client_name: selected?.client_name ?? values.client_name,
             client_id: selected?.client_id ?? client?.id,
@@ -264,6 +284,7 @@ function BookingsPageInner() {
             event_dates: eventDates,
             venue: values.venue,
             package_name: values.package_name,
+            addons: selectedAddons,
             amount: num(values.amount),
             booking_type: bookingType,
             referred_by: bookingType === "Exposing" ? values.referred_by : "",
@@ -272,7 +293,7 @@ function BookingsPageInner() {
           let bookingCode = selected?.booking_code ?? "";
           if (selected) {
             updateRow(selected.id, patch);
-            notify("Booking updated. Dummy data only for now.");
+            notify("Booking updated.");
           } else {
             addRow((id) => {
               bookingCode = `HOM-${2400 + id}`;
@@ -284,7 +305,7 @@ function BookingsPageInner() {
                 client_id: patch.client_id ?? id,
               };
             });
-            notify("Booking added. Dummy data only for now.");
+            notify("Booking added.");
           }
           if (bookingNeedsAssignments(patch.status) && assignments.length) {
             syncBookingAssignments(

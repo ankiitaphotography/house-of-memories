@@ -24,6 +24,7 @@ interface PackageOfferingsContextValue {
   addons: PackageAddon[];
   meta: PackageSiteMeta;
   ready: boolean;
+  refresh: () => Promise<void>;
   addEvent: (factory: (id: number) => PackageEvent) => void;
   updateEvent: (id: number, patch: Partial<PackageEvent>) => void;
   deleteEvent: (id: number) => void;
@@ -43,11 +44,13 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
   const {
     rows: events,
     ready: eventsReady,
+    refresh: refreshEvents,
     replaceRows: replaceEvents,
   } = useDbCollection("package_events", eventSeed);
   const {
     rows: tiers,
     ready: tiersReady,
+    refresh: refreshTiers,
     addRow: addTier,
     updateRow: updateTier,
     deleteRow: deleteTier,
@@ -56,14 +59,31 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
   const {
     rows: compareRows,
     ready: compareReady,
+    refresh: refreshCompare,
     replaceRows: replaceCompare,
   } = useDbCollection("package_compare", compareSeed);
   const {
     rows: addons,
     ready: addonsReady,
+    refresh: refreshAddons,
     replaceRows: replaceAddons,
   } = useDbCollection("package_addons", addonSeed);
-  const { data: meta, ready: metaReady, replace: replaceMeta } = useDbDocument("package_meta", metaSeed);
+  const {
+    data: meta,
+    ready: metaReady,
+    refresh: refreshMeta,
+    replace: replaceMeta,
+  } = useDbDocument("package_meta", metaSeed);
+
+  const refresh = useCallback(async () => {
+    await Promise.all([
+      refreshEvents(),
+      refreshTiers(),
+      refreshCompare(),
+      refreshAddons(),
+      refreshMeta(),
+    ]);
+  }, [refreshAddons, refreshCompare, refreshEvents, refreshMeta, refreshTiers]);
 
   const addEvent = useCallback(
     (factory: (id: number) => PackageEvent) => {
@@ -145,6 +165,7 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
       addons,
       meta,
       ready: eventsReady && tiersReady && compareReady && addonsReady && metaReady,
+      refresh,
       addEvent,
       updateEvent,
       deleteEvent,
@@ -168,6 +189,7 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
       compareReady,
       addonsReady,
       metaReady,
+      refresh,
       addEvent,
       updateEvent,
       deleteEvent,

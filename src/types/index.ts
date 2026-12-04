@@ -45,6 +45,7 @@ export interface Booking {
   event_dates: string[];
   venue: string;
   package_name: string;
+  addons: string[];
   booking_type: BookingType;
   referred_by: string;
   status: BookingStatus;

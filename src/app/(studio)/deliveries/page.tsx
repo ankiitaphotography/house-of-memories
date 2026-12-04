@@ -25,7 +25,7 @@ import type { Column, Delivery, DeliveryStep } from "@/types";
 
 export default function DeliveriesPage() {
   const { notify } = useFeedback();
-  const { rows, updateSteps } = useDeliveries();
+  const { rows, refresh, updateSteps } = useDeliveries();
   const { rows: bookings } = useBookings();
   const { rows: clients } = useClients();
   const { rows: assignments } = useAssignments();
@@ -113,6 +113,10 @@ export default function DeliveriesPage() {
       <PageHeader
         title="Delivery Management"
         subtitle="Created when a booking is completed. Open a row to update each delivery step."
+        onRefresh={async () => {
+          await refresh();
+          notify("Deliveries refreshed.");
+        }}
       />
       <StatusTabs value={statusTab} options={DELIVERY_STATUSES} counts={counts} onChange={setStatusTab} />
       <Box sx={{ mb: 2 }}>

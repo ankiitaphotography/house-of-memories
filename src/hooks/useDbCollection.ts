@@ -27,8 +27,11 @@ export function useDbCollection<T extends { id: number }>(collection: StoreColle
   // Start empty to avoid showing stale local seed before DB data arrives.
   const [rows, setRows] = useState<T[]>([]);
   const [ready, setReady] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const rowsRef = useRef(rows);
   const revisionRef = useRef(0);
+  const fallbackRef = useRef(fallback);
+  fallbackRef.current = fallback;
   useEffect(() => {
     rowsRef.current = rows;
   }, [rows]);
@@ -36,15 +39,19 @@ export function useDbCollection<T extends { id: number }>(collection: StoreColle
   useEffect(() => {
     let cancelled = false;
     const startedAtRevision = revisionRef.current;
-    fetchCollection(collection, fallback)
+    setRefreshing(true);
+    fetchCollection(collection, fallbackRef.current)
       .then((data) => {
-        // Ignore stale bootstrap responses that race with user edits.
-        if (!cancelled && revisionRef.current === startedAtRevision) {
-          setRows(Array.isArray(data) ? data : fallback);
-        }
+        if (cancelled || revisionRef.current !== startedAtRevision) return;
+        const next = Array.isArray(data) ? data : fallbackRef.current;
+        rowsRef.current = next;
+        setRows(next);
       })
       .finally(() => {
-        if (!cancelled) setReady(true);
+        if (!cancelled) {
+          setReady(true);
+          setRefreshing(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -53,9 +60,23 @@ export function useDbCollection<T extends { id: number }>(collection: StoreColle
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collection]);
 
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const data = await fetchCollection(collection, fallbackRef.current);
+      const next = Array.isArray(data) ? data : fallbackRef.current;
+      rowsRef.current = next;
+      setRows(next);
+    } finally {
+      setReady(true);
+      setRefreshing(false);
+    }
+  }, [collection]);
+
   const persist = useCallback(
     async (next: T[]) => {
       revisionRef.current += 1;
+      rowsRef.current = next;
       setRows(next);
       try {
         await saveCollection(collection, next);
@@ -98,26 +119,36 @@ export function useDbCollection<T extends { id: number }>(collection: StoreColle
     [persist],
   );
 
-  return { rows, ready, addRow, updateRow, deleteRow, replaceRows, setRows: replaceRows };
+  return { rows, ready, refreshing, refresh, addRow, updateRow, deleteRow, replaceRows, setRows: replaceRows };
 }
 
 export function useDbDocument<T>(collection: StoreCollection, fallback: T) {
   // Start with fallback only if the API call fails.
   const [data, setData] = useState<T>(fallback);
   const [ready, setReady] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const dataRef = useRef(data);
+  const fallbackRef = useRef(fallback);
+  fallbackRef.current = fallback;
   useEffect(() => {
     dataRef.current = data;
   }, [data]);
 
   useEffect(() => {
     let cancelled = false;
-    fetchCollection(collection, fallback)
+    setRefreshing(true);
+    fetchCollection(collection, fallbackRef.current)
       .then((value) => {
-        if (!cancelled) setData(value ?? fallback);
+        if (cancelled) return;
+        const next = value ?? fallbackRef.current;
+        dataRef.current = next;
+        setData(next);
       })
       .finally(() => {
-        if (!cancelled) setReady(true);
+        if (!cancelled) {
+          setReady(true);
+          setRefreshing(false);
+        }
       });
     return () => {
       cancelled = true;
@@ -125,14 +156,28 @@ export function useDbDocument<T>(collection: StoreCollection, fallback: T) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [collection]);
 
+  const refresh = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      const value = await fetchCollection(collection, fallbackRef.current);
+      const next = value ?? fallbackRef.current;
+      dataRef.current = next;
+      setData(next);
+    } finally {
+      setReady(true);
+      setRefreshing(false);
+    }
+  }, [collection]);
+
   const replace = useCallback(
     (next: T | ((prev: T) => T)) => {
       const resolved = typeof next === "function" ? (next as (prev: T) => T)(dataRef.current) : next;
+      dataRef.current = resolved;
       setData(resolved);
       void saveCollection(collection, resolved).catch(() => undefined);
     },
     [collection],
   );
 
-  return { data, ready, replace };
+  return { data, ready, refreshing, refresh, replace };
 }

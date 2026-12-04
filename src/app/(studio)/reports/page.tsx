@@ -12,11 +12,15 @@ import { useAnalytics } from "@/components/providers/AnalyticsProvider";
 import { formatINR } from "@/lib/format";
 
 export default function ReportsPage() {
-  const { reportMonthlyRevenue } = useAnalytics();
+  const { reportMonthlyRevenue, refresh } = useAnalytics();
 
   return (
     <AnimatedPage>
-      <PageHeader title="Reports" subtitle="Monthly revenue and booking status for the studio." />
+      <PageHeader
+        title="Reports"
+        subtitle="Calculated from live bookings and payments."
+        onRefresh={refresh}
+      />
       <Grid container spacing={{ xs: 1.5, md: 2.2 }}>
         <Grid size={{ xs: 12, lg: 7 }} sx={{ minWidth: 0 }}>
           <SurfaceCard sx={{ minHeight: { xs: 300, md: 360 } }}>
@@ -38,7 +42,13 @@ export default function ReportsPage() {
                     axisLine={false}
                     tickLine={false}
                     tick={{ fill: "#9CA3AF", fontSize: 12 }}
-                    tickFormatter={(value: number) => `${Math.round(value / 100000)}L`}
+                    tickFormatter={(value: number) =>
+                      value >= 100000
+                        ? `${Math.round(value / 100000)}L`
+                        : value >= 1000
+                          ? `${Math.round(value / 1000)}k`
+                          : String(value)
+                    }
                   />
                   <Tooltip formatter={(value) => formatINR(Number(value))} />
                   <Area type="monotone" dataKey="revenue" stroke="#5B9AFF" fill="url(#revenueFill)" strokeWidth={3} />

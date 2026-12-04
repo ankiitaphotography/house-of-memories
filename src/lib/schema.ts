@@ -17,6 +17,7 @@ export const SCHEMA_STATEMENTS = [
     event_dates LONGTEXT NOT NULL,
     venue VARCHAR(255) NOT NULL,
     package_name VARCHAR(191) NOT NULL,
+    addons LONGTEXT NOT NULL,
     booking_type VARCHAR(32) NOT NULL,
     referred_by VARCHAR(191) NOT NULL DEFAULT '',
     status VARCHAR(64) NOT NULL,
@@ -208,4 +209,9 @@ export const SCHEMA_STATEMENTS = [
     role VARCHAR(64) NOT NULL,
     initials VARCHAR(8) NOT NULL
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+];
+
+/** Safe alters for existing databases (duplicate-column errors are ignored). */
+export const SCHEMA_MIGRATIONS = [
+  "ALTER TABLE bookings ADD COLUMN addons LONGTEXT NULL",
 ];

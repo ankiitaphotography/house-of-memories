@@ -1,13 +1,18 @@
 "use client";
 
-import { createContext, useContext, useMemo } from "react";
+import { createContext, useCallback, useContext, useMemo } from "react";
+import { useBookings } from "@/components/providers/BookingsProvider";
+import { useClients } from "@/components/providers/ClientsProvider";
+import { useDeliveries } from "@/components/providers/DeliveriesProvider";
+import { useEnquiries } from "@/components/providers/EnquiriesProvider";
+import { usePayments } from "@/components/providers/PaymentsProvider";
+import { useTeam } from "@/components/providers/TeamProvider";
 import {
-  bookingStatusSlices as slicesSeed,
-  dashboardStats as statsSeed,
-  monthlyBookings as monthlySeed,
-  reportMonthlyRevenue as revenueSeed,
-} from "@/data/dummy";
-import { useDbDocument } from "@/hooks/useDbCollection";
+  buildBookingStatusSlices,
+  buildDashboardStats,
+  buildMonthlyBookings,
+  buildMonthlyRevenue,
+} from "@/lib/analytics";
 import type { DashboardStats, MonthlyBooking, StatusSlice } from "@/types";
 
 type RevenuePoint = { month: string; revenue: number };
@@ -18,40 +23,86 @@ interface AnalyticsContextValue {
   bookingStatusSlices: StatusSlice[];
   reportMonthlyRevenue: RevenuePoint[];
   ready: boolean;
+  refresh: () => Promise<void>;
 }
 
 const AnalyticsContext = createContext<AnalyticsContextValue | undefined>(undefined);
 
+const EMPTY_STATS: DashboardStats = {
+  totalBookings: 0,
+  bookingsTrend: 0,
+  upcomingEvents: 0,
+  totalRevenue: 0,
+  revenueTrend: 0,
+  pendingPayments: 0,
+  pendingTrend: 0,
+  activeDeliveries: 0,
+  teamMembers: 0,
+  newEnquiries: 0,
+  totalClients: 0,
+};
+
 export function AnalyticsProvider({ children }: { children: React.ReactNode }) {
-  const { data: stats, ready: statsReady } = useDbDocument("dashboard_stats", statsSeed);
-  const { data: monthlyBookings, ready: monthlyReady } = useDbDocument("monthly_bookings", monthlySeed);
-  const { data: bookingStatusSlices, ready: slicesReady } = useDbDocument(
-    "booking_status_slices",
-    slicesSeed,
+  const { rows: bookings, ready: bookingsReady, refresh: refreshBookings } = useBookings();
+  const { rows: payments, refresh: refreshPayments } = usePayments();
+  const { rows: clients, refresh: refreshClients } = useClients();
+  const { rows: enquiries, ready: enquiriesReady, refresh: refreshEnquiries } = useEnquiries();
+  const { rows: team, refresh: refreshTeam } = useTeam();
+  const { rows: deliveries, refresh: refreshDeliveries } = useDeliveries();
+
+  const ready = bookingsReady && enquiriesReady;
+
+  const stats = useMemo(
+    () =>
+      ready
+        ? buildDashboardStats({ bookings, payments, clients, enquiries, team, deliveries })
+        : EMPTY_STATS,
+    [bookings, clients, deliveries, enquiries, payments, ready, team],
   );
-  const { data: reportMonthlyRevenue, ready: revenueReady } = useDbDocument(
-    "report_monthly_revenue",
-    revenueSeed,
+
+  const monthlyBookings = useMemo(
+    () => (ready ? buildMonthlyBookings(bookings) : []),
+    [bookings, ready],
   );
+
+  const bookingStatusSlices = useMemo(
+    () => (ready ? buildBookingStatusSlices(bookings) : []),
+    [bookings, ready],
+  );
+
+  const reportMonthlyRevenue = useMemo(
+    () => (ready ? buildMonthlyRevenue(bookings) : []),
+    [bookings, ready],
+  );
+
+  const refresh = useCallback(async () => {
+    await Promise.all([
+      refreshBookings(),
+      refreshPayments(),
+      refreshClients(),
+      refreshEnquiries(),
+      refreshTeam(),
+      refreshDeliveries(),
+    ]);
+  }, [
+    refreshBookings,
+    refreshClients,
+    refreshDeliveries,
+    refreshEnquiries,
+    refreshPayments,
+    refreshTeam,
+  ]);
 
   const value = useMemo(
     () => ({
       stats,
-      monthlyBookings: Array.isArray(monthlyBookings) ? monthlyBookings : monthlySeed,
-      bookingStatusSlices: Array.isArray(bookingStatusSlices) ? bookingStatusSlices : slicesSeed,
-      reportMonthlyRevenue: Array.isArray(reportMonthlyRevenue) ? reportMonthlyRevenue : revenueSeed,
-      ready: statsReady && monthlyReady && slicesReady && revenueReady,
-    }),
-    [
-      stats,
       monthlyBookings,
       bookingStatusSlices,
       reportMonthlyRevenue,
-      statsReady,
-      monthlyReady,
-      slicesReady,
-      revenueReady,
-    ],
+      ready,
+      refresh,
+    }),
+    [bookingStatusSlices, monthlyBookings, ready, refresh, reportMonthlyRevenue, stats],
   );
 
   return <AnalyticsContext.Provider value={value}>{children}</AnalyticsContext.Provider>;

@@ -1,54 +1,37 @@
 "use client";
 
-import Box from "@mui/material/Box";
 import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import { AnimatedPage } from "@/components/common/AnimatedPage";
+import { PageHeader } from "@/components/common/PageHeader";
 import { BookingStatusChart } from "@/components/dashboard/BookingStatusChart";
 import { MonthlyBookingChart } from "@/components/dashboard/MonthlyBookingChart";
 import { StatCard } from "@/components/dashboard/StatCard";
 import { useAnalytics } from "@/components/providers/AnalyticsProvider";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { formatINR, formatINRCompact, formatLongDate, formatNumber, greetingForHour } from "@/lib/format";
 
 export default function DashboardPage() {
   const { user } = useAuth();
-  const { stats } = useAnalytics();
+  const { notify } = useFeedback();
+  const { stats, refresh } = useAnalytics();
 
   return (
     <AnimatedPage>
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: { xs: "flex-start", sm: "center" },
-          justifyContent: "space-between",
-          flexDirection: { xs: "column", sm: "row" },
-          gap: { xs: 0.75, sm: 2 },
-          mb: { xs: 2.5, md: 3.5 },
+      <PageHeader
+        title={`${greetingForHour()}, ${user?.name}!`}
+        subtitle={"Here's what's happening with your studio today."}
+        onRefresh={async () => {
+          await refresh();
+          notify("Dashboard refreshed.");
         }}
-      >
-        <Box sx={{ minWidth: 0 }}>
-          <Typography
-            sx={{
-              fontWeight: 800,
-              letterSpacing: "-0.04em",
-              fontSize: { xs: 22, sm: 26, md: 30 },
-              lineHeight: 1.2,
-            }}
-          >
-            {greetingForHour()}, {user?.name}!
+        action={
+          <Typography color="text.secondary" sx={{ fontWeight: 600, fontSize: { xs: 12, sm: 14 }, whiteSpace: "nowrap" }}>
+            {formatLongDate()}
           </Typography>
-          <Typography color="text.secondary" sx={{ mt: 0.5, fontSize: { xs: 13, sm: 14 } }}>
-            Here&apos;s what&apos;s happening with your studio today.
-          </Typography>
-        </Box>
-        <Typography
-          color="text.secondary"
-          sx={{ fontWeight: 600, fontSize: { xs: 12, sm: 14 }, whiteSpace: { sm: "nowrap" } }}
-        >
-          {formatLongDate()}
-        </Typography>
-      </Box>
+        }
+      />
 
       <Grid container spacing={{ xs: 1.25, sm: 1.75, md: 2 }}>
         <Grid size={{ xs: 6, lg: 3 }} sx={{ minWidth: 0 }}>

@@ -13,6 +13,7 @@ import type { TeamPayment } from "@/types";
 
 interface TeamPaymentsContextValue {
   rows: TeamPayment[];
+  refresh: () => Promise<void>;
   updateRow: (id: number, patch: Partial<TeamPayment>) => void;
 }
 
@@ -35,7 +36,7 @@ export function TeamPaymentsProvider({ children }: { children: React.ReactNode }
   const { rows: bookings } = useBookings();
   const { rows: packages } = useServices();
   const { rows: team } = useTeam();
-  const { rows, ready, replaceRows } = useDbCollection("team_payments", withHistory(seed));
+  const { rows, ready, refresh, replaceRows } = useDbCollection("team_payments", withHistory(seed));
 
   useEffect(() => {
     if (!ready) return;
@@ -112,7 +113,7 @@ export function TeamPaymentsProvider({ children }: { children: React.ReactNode }
     [replaceRows],
   );
 
-  const value = useMemo(() => ({ rows, updateRow }), [rows, updateRow]);
+  const value = useMemo(() => ({ rows, refresh, updateRow }), [rows, refresh, updateRow]);
 
   return <TeamPaymentsContext.Provider value={value}>{children}</TeamPaymentsContext.Provider>;
 }

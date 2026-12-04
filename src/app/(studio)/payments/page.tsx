@@ -19,7 +19,7 @@ import type { Payment, PaymentStatus } from "@/types";
 
 export default function PaymentsPage() {
   const { notify } = useFeedback();
-  const { rows, updateRow } = usePayments();
+  const { rows, refresh, updateRow } = usePayments();
   const { rows: bookings } = useBookings();
   const [formOpen, setFormOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
@@ -42,6 +42,10 @@ export default function PaymentsPage() {
       <PageHeader
         title="Clients Payments"
         subtitle="Grouped by client. Open a client to see each booking, collected amount, and payment history."
+        onRefresh={async () => {
+          await refresh();
+          notify("Payments refreshed.");
+        }}
       />
       <StatusTabs value={statusTab} options={PAYMENT_STATUSES} counts={counts} onChange={setStatusTab} />
       <Box sx={{ mb: 2 }}>

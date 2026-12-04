@@ -9,9 +9,12 @@ interface PortfolioContextValue {
   categories: PortfolioCategory[];
   entries: PortfolioEntry[];
   ready: boolean;
+  refresh: () => Promise<void>;
   addEntry: (factory: (id: number) => PortfolioEntry) => void;
   updateEntry: (id: number, patch: Partial<PortfolioEntry>) => void;
   deleteEntry: (id: number) => void;
+  deleteEntriesByCategoryId: (categoryId: number) => void;
+  renameCategoryLabel: (categoryId: number, name: string) => void;
   updateSection: (entryId: number, sectionId: number, patch: Partial<PortfolioSection>) => void;
   setSectionPhotos: (entryId: number, sectionId: number, photos: PortfolioPhoto[]) => void;
   addCategory: (factory: (id: number) => PortfolioCategory) => void;
@@ -25,16 +28,22 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const {
     rows: categories,
     ready: categoriesReady,
+    refresh: refreshCategories,
     replaceRows: replaceCategories,
   } = useDbCollection("portfolio_categories", categorySeed);
   const {
     rows: entries,
     ready: entriesReady,
+    refresh: refreshEntries,
     addRow: addEntry,
     updateRow: updateEntry,
     deleteRow: deleteEntry,
     replaceRows: replaceEntries,
   } = useDbCollection("portfolio_entries", entrySeed);
+
+  const refresh = useCallback(async () => {
+    await Promise.all([refreshCategories(), refreshEntries()]);
+  }, [refreshCategories, refreshEntries]);
 
   const addCategory = useCallback(
     (factory: (id: number) => PortfolioCategory) => {
@@ -62,6 +71,22 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       replaceCategories((prev) => prev.filter((row) => row.id !== id));
     },
     [replaceCategories],
+  );
+
+  const deleteEntriesByCategoryId = useCallback(
+    (categoryId: number) => {
+      replaceEntries((prev) => prev.filter((entry) => entry.category_id !== categoryId));
+    },
+    [replaceEntries],
+  );
+
+  const renameCategoryLabel = useCallback(
+    (categoryId: number, name: string) => {
+      replaceEntries((prev) =>
+        prev.map((entry) => (entry.category_id === categoryId ? { ...entry, category: name } : entry)),
+      );
+    },
+    [replaceEntries],
   );
 
   const updateSection = useCallback(
@@ -103,9 +128,12 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       categories,
       entries,
       ready: categoriesReady && entriesReady,
+      refresh,
       addEntry,
       updateEntry,
       deleteEntry,
+      deleteEntriesByCategoryId,
+      renameCategoryLabel,
       updateSection,
       setSectionPhotos,
       addCategory,
@@ -117,9 +145,12 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       entries,
       categoriesReady,
       entriesReady,
+      refresh,
       addEntry,
       updateEntry,
       deleteEntry,
+      deleteEntriesByCategoryId,
+      renameCategoryLabel,
       updateSection,
       setSectionPhotos,
       addCategory,

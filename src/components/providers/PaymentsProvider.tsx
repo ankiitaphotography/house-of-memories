@@ -11,6 +11,7 @@ import type { Payment } from "@/types";
 
 interface PaymentsContextValue {
   rows: Payment[];
+  refresh: () => Promise<void>;
   updateRow: (id: number, patch: Partial<Payment>) => void;
 }
 
@@ -30,7 +31,7 @@ function withHistory(rows: Payment[]) {
 
 export function PaymentsProvider({ children }: { children: React.ReactNode }) {
   const { rows: bookings } = useBookings();
-  const { rows, ready, replaceRows } = useDbCollection("payments", withHistory(seed));
+  const { rows, ready, refresh, replaceRows } = useDbCollection("payments", withHistory(seed));
 
   useEffect(() => {
     if (!ready) return;
@@ -104,7 +105,7 @@ export function PaymentsProvider({ children }: { children: React.ReactNode }) {
     [replaceRows],
   );
 
-  const value = useMemo(() => ({ rows, updateRow }), [rows, updateRow]);
+  const value = useMemo(() => ({ rows, refresh, updateRow }), [rows, refresh, updateRow]);
 
   return <PaymentsContext.Provider value={value}>{children}</PaymentsContext.Provider>;
 }

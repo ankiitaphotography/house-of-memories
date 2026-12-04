@@ -1,6 +1,7 @@
 import type { FormField } from "@/components/common/FormDialog";
 import type { BookingStatus, BookingType, DeliveryStatus, PaymentStatus, ServicePackage } from "@/types";
 
+/** Fallback only — prefer live names from useCategories().names */
 export const EVENT_TYPES = ["Wedding", "Pre-Wedding", "Maternity", "Birthday", "Corporate", "Baby Shoot"];
 
 export const BOOKING_STATUSES: BookingStatus[] = [
@@ -67,9 +68,16 @@ export function getBookingFields(
   teamNames: string[],
   packages: ServicePackage[] = [],
   clientNames: string[] = [],
-  settings: { lockClient?: boolean; onAddClient?: (query: string) => void } = {},
+  settings: {
+    lockClient?: boolean;
+    onAddClient?: (query: string) => void;
+    eventTypes?: string[];
+    addonNames?: string[];
+  } = {},
 ): FormField[] {
   const { options, prices } = packageChoicesByEvent(packages);
+  const eventTypes = settings.eventTypes !== undefined ? settings.eventTypes : EVENT_TYPES;
+  const addonNames = settings.addonNames ?? [];
   return [
     {
       name: "client_name",
@@ -81,7 +89,7 @@ export function getBookingFields(
       helperText: settings.lockClient ? "Client cannot be changed on an existing booking." : undefined,
       onAdd: settings.lockClient ? undefined : settings.onAddClient,
     },
-    { name: "event_type", label: "Event type", type: "select", options: EVENT_TYPES, required: true },
+    { name: "event_type", label: "Event type", type: "select", options: eventTypes, required: true },
     { name: "event_dates", label: "Event dates", type: "dates", required: true },
     { name: "venue", label: "Venue", required: true },
     {
@@ -103,6 +111,13 @@ export function getBookingFields(
       showWhen: { field: "booking_type", equals: "Exposing" },
     },
     { name: "status", label: "Status", type: "select", options: BOOKING_STATUSES, required: true },
+    {
+      name: "addons",
+      label: "Add-on package",
+      type: "multiselect",
+      options: addonNames,
+      helperText: addonNames.length ? "Optional — pick one or more add-ons." : "No active add-ons yet. Manage them under Website Events → Add-ons.",
+    },
   ];
 }
 
@@ -114,14 +129,22 @@ export const clientFields: FormField[] = [
   { name: "events", label: "Events", type: "number" },
 ];
 
-export const serviceFields: FormField[] = [
-  { name: "name", label: "Name", required: true },
-  { name: "category", label: "Type", type: "select", options: PACKAGE_CATEGORIES, required: true },
-  { name: "event_type", label: "Event type", type: "select", options: EVENT_TYPES, required: true },
-  { name: "duration", label: "Duration", required: true },
-  { name: "price", label: "Price", type: "number", required: true },
-  { name: "active", label: "Status", type: "select", options: ACTIVE_STATUSES, required: true },
-];
+export function getServiceFields(eventTypes: string[]): FormField[] {
+  return [
+    { name: "name", label: "Name", required: true },
+    { name: "category", label: "Type", type: "select", options: PACKAGE_CATEGORIES, required: true },
+    {
+      name: "event_type",
+      label: "Event type",
+      type: "select",
+      options: eventTypes,
+      required: true,
+    },
+    { name: "duration", label: "Duration", required: true },
+    { name: "price", label: "Price", type: "number", required: true },
+    { name: "active", label: "Status", type: "select", options: ACTIVE_STATUSES, required: true },
+  ];
+}
 
 export const teamFields: FormField[] = [
   { name: "name", label: "Name", required: true },
@@ -133,10 +156,16 @@ export const teamFields: FormField[] = [
   { name: "status", label: "Status", type: "select", options: TEAM_STATUSES, required: true },
 ];
 
-export function getAssignmentFields(teamNames: string[]): FormField[] {
+export function getAssignmentFields(teamNames: string[], eventTypes: string[]): FormField[] {
   return [
     { name: "booking_code", label: "Booking code", required: true },
-    { name: "event_type", label: "Event type", type: "select", options: EVENT_TYPES, required: true },
+    {
+      name: "event_type",
+      label: "Event type",
+      type: "select",
+      options: eventTypes,
+      required: true,
+    },
     { name: "event_date", label: "Event date", type: "date", required: true },
     { name: "member_name", label: "Assigned to", type: "select", options: teamNames, required: true },
     { name: "role", label: "Role", required: true },
@@ -174,15 +203,23 @@ export const deliveryFields: FormField[] = [
   { name: "status", label: "Status", type: "select", options: DELIVERY_STATUSES, required: true },
 ];
 
-export const portfolioFields: FormField[] = [
-  { name: "title", label: "Client / story title", required: true },
-  { name: "category", label: "Category", type: "select", options: PORTFOLIO_CATEGORIES, required: true },
-  { name: "event_date", label: "Event date", type: "date", required: true },
-  { name: "location", label: "Location", required: true },
-  { name: "description", label: "Description", type: "textarea", required: true },
-  { name: "featured", label: "Featured", type: "select", options: FEATURED_STATUSES, required: true },
-  { name: "status", label: "Publish status", type: "select", options: PORTFOLIO_PUBLISH_STATUSES, required: true },
-];
+export function getPortfolioFields(categoryNames: string[]): FormField[] {
+  return [
+    { name: "title", label: "Client / story title", required: true },
+    {
+      name: "category",
+      label: "Category",
+      type: "select",
+      options: categoryNames,
+      required: true,
+    },
+    { name: "event_date", label: "Event date", type: "date", required: true },
+    { name: "location", label: "Location", required: true },
+    { name: "description", label: "Description", type: "textarea", required: true },
+    { name: "featured", label: "Featured", type: "select", options: FEATURED_STATUSES, required: true },
+    { name: "status", label: "Publish status", type: "select", options: PORTFOLIO_PUBLISH_STATUSES, required: true },
+  ];
+}
 
 export const portfolioCategoryFields: FormField[] = [
   { name: "name", label: "Category name", required: true },
@@ -204,12 +241,12 @@ export const PACKAGE_EVENT_ICONS = [
 ];
 
 export const packageEventFields: FormField[] = [
-  { name: "name", label: "Event name", required: true },
+  { name: "name", label: "Category name", required: true },
   { name: "icon", label: "Icon key", type: "select", options: PACKAGE_EVENT_ICONS, required: true },
-  { name: "headline", label: "Page headline", required: true },
+  { name: "headline", label: "Website page headline", required: true },
   { name: "description", label: "Short description", type: "textarea", required: true },
   { name: "display_order", label: "Display order", type: "number", required: true },
-  { name: "active", label: "Status", type: "select", options: ACTIVE_STATUSES, required: true },
+  { name: "active", label: "Website packages status", type: "select", options: ACTIVE_STATUSES, required: true },
 ];
 
 export const packageTierFields: FormField[] = [
@@ -231,13 +268,23 @@ export const packageAddonFields: FormField[] = [
   { name: "active", label: "Status", type: "select", options: ACTIVE_STATUSES, required: true },
 ];
 
-export function getEnquiryFields(teamNames: string[], packages: ServicePackage[] = []): FormField[] {
+export function getEnquiryFields(
+  teamNames: string[],
+  packages: ServicePackage[] = [],
+  eventTypes: string[] = EVENT_TYPES,
+): FormField[] {
   const { options, prices } = packageChoicesByEvent(packages);
   return [
     { name: "name", label: "Client name", required: true },
     { name: "phone", label: "Phone", required: true },
     { name: "email", label: "Email", required: true },
-    { name: "event_type", label: "Event type", type: "select", options: EVENT_TYPES, required: true },
+    {
+      name: "event_type",
+      label: "Event type",
+      type: "select",
+      options: eventTypes,
+      required: true,
+    },
     { name: "event_dates", label: "Event dates", type: "dates", required: true },
     { name: "venue", label: "Venue", required: true },
     {

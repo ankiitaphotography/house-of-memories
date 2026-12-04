@@ -13,6 +13,7 @@ import { StatusDialog } from "@/components/common/StatusDialog";
 import { StatusTabs } from "@/components/common/StatusTabs";
 import { isMemberBusyOnDate, useAssignments } from "@/components/providers/AssignmentsProvider";
 import { useBookings } from "@/components/providers/BookingsProvider";
+import { useCategories } from "@/components/providers/CategoriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { useServices } from "@/components/providers/ServicesProvider";
 import { useTeam } from "@/components/providers/TeamProvider";
@@ -23,11 +24,15 @@ import type { Assignment } from "@/types";
 
 export default function AssignmentsPage() {
   const { notify } = useFeedback();
-  const { rows, addRow, updateRow, deleteRow } = useAssignments();
+  const { rows, refresh, addRow, updateRow, deleteRow } = useAssignments();
   const { rows: bookings } = useBookings();
   const { rows: packages } = useServices();
+  const { names: eventTypes } = useCategories();
   const { rows: team } = useTeam();
-  const assignmentFields = useMemo(() => getAssignmentFields(team.map((member) => member.name)), [team]);
+  const assignmentFields = useMemo(
+    () => getAssignmentFields(team.map((member) => member.name), eventTypes),
+    [eventTypes, team],
+  );
   const [formOpen, setFormOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [selected, setSelected] = useState<Assignment | null>(null);
@@ -43,6 +48,10 @@ export default function AssignmentsPage() {
       <PageHeader
         title="Team Assignments"
         subtitle="Package bookings pay per day. Service bookings pay per hour from the offering duration."
+        onRefresh={async () => {
+          await refresh();
+          notify("Assignments refreshed.");
+        }}
         action={
           <Button
             variant="contained"

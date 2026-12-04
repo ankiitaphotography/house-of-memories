@@ -5,7 +5,7 @@ import Button from "@mui/material/Button";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { DataTable } from "@/components/common/DataTable";
 import { FormDialog } from "@/components/common/FormDialog";
@@ -15,6 +15,8 @@ import { SearchField } from "@/components/common/SearchField";
 import { StatusChip } from "@/components/common/StatusChip";
 import { StatusDialog } from "@/components/common/StatusDialog";
 import { StatusTabs } from "@/components/common/StatusTabs";
+import { useBookings } from "@/components/providers/BookingsProvider";
+import { useCategories } from "@/components/providers/CategoriesProvider";
 import { useClients } from "@/components/providers/ClientsProvider";
 import { useEnquiries } from "@/components/providers/EnquiriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
@@ -29,13 +31,18 @@ export default function EnquiriesPage() {
   const { notify } = useFeedback();
   const { upsertFromEnquiry } = useClients();
   const { rows: packages } = useServices();
+  const { names: eventTypes } = useCategories();
   const { rows: teamMembers } = useTeam();
-  const { rows, addRow, updateRow, deleteRow } = useEnquiries();
+  const { rows: bookings, ready: bookingsReady, addRow: addBooking } = useBookings();
+  const { rows, ready: enquiriesReady, refresh, addRow, updateRow, deleteRow } = useEnquiries();
   const [formOpen, setFormOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [selected, setSelected] = useState<Enquiry | null>(null);
   const teamNames = useMemo(() => teamMembers.map((member) => member.name), [teamMembers]);
-  const enquiryFields = useMemo(() => getEnquiryFields(teamNames, packages), [packages, teamNames]);
+  const enquiryFields = useMemo(
+    () => getEnquiryFields(teamNames, packages, eventTypes),
+    [eventTypes, packages, teamNames],
+  );
   const { query, setQuery, statusTab, setStatusTab, counts, visible } = useStatusFilter(
     rows,
     ENQUIRY_STATUSES,
@@ -43,6 +50,91 @@ export default function EnquiriesPage() {
     (row) =>
       `${row.name} ${row.email} ${row.phone} ${row.event_type} ${row.venue} ${row.package_name} ${row.booking_type} ${row.referred_by} ${row.source} ${row.status} ${row.event_dates.join(" ")}`,
   );
+
+  const hasMatchingBooking = useCallback(
+    (enquiry: Pick<Enquiry, "name" | "event_dates" | "package_name" | "venue">) => {
+      const datesKey = enquiry.event_dates.join("|");
+      return bookings.some(
+        (booking) =>
+          booking.client_name === enquiry.name &&
+          booking.package_name === enquiry.package_name &&
+          booking.venue === enquiry.venue &&
+          booking.event_dates.join("|") === datesKey,
+      );
+    },
+    [bookings],
+  );
+
+  const createBookingFromEnquiry = useCallback(
+    (
+      enquiry: {
+        name: string;
+        email: string;
+        phone: string;
+        venue: string;
+        event_type: string;
+        event_dates: string[];
+        package_name: string;
+        amount: number;
+        booking_type: BookingType;
+        referred_by: string;
+      },
+      clientId: number,
+    ) => {
+      if (hasMatchingBooking(enquiry)) return false;
+      addBooking((id) => ({
+        id,
+        booking_code: `HOM-${2400 + id}`,
+        client_id: clientId || id,
+        client_name: enquiry.name,
+        event_type: enquiry.event_type,
+        event_dates: enquiry.event_dates,
+        venue: enquiry.venue,
+        package_name: enquiry.package_name,
+        addons: [],
+        booking_type: enquiry.booking_type,
+        referred_by: enquiry.booking_type === "Exposing" ? enquiry.referred_by : "",
+        status: "Awaiting Confirmation",
+        amount: enquiry.amount,
+        created_at: new Date().toISOString().slice(0, 10),
+      }));
+      return true;
+    },
+    [addBooking, hasMatchingBooking],
+  );
+
+  const backfillDone = useRef(false);
+  useEffect(() => {
+    if (backfillDone.current || !enquiriesReady || !bookingsReady) return;
+    const converted = rows.filter((row) => row.status === "Converted" && !hasMatchingBooking(row));
+    backfillDone.current = true;
+    if (!converted.length) return;
+    let created = 0;
+    for (const enquiry of converted) {
+      const clientId = upsertFromEnquiry({
+        name: enquiry.name,
+        email: enquiry.email,
+        phone: enquiry.phone,
+        venue: enquiry.venue,
+      });
+      if (createBookingFromEnquiry(enquiry, clientId)) created += 1;
+    }
+    if (created > 0) {
+      notify(
+        created === 1
+          ? "1 Converted enquiry synced to Bookings."
+          : `${created} Converted enquiries synced to Bookings.`,
+      );
+    }
+  }, [
+    bookingsReady,
+    createBookingFromEnquiry,
+    enquiriesReady,
+    hasMatchingBooking,
+    notify,
+    rows,
+    upsertFromEnquiry,
+  ]);
 
   const columns: Column<Enquiry>[] = [
     {
@@ -121,7 +213,11 @@ export default function EnquiriesPage() {
     <AnimatedPage>
       <PageHeader
         title="Enquiries"
-        subtitle="Client name, phone, and email are required. Saving an enquiry also adds that person as a client."
+        subtitle="Client name, phone, and email are required. Marking an enquiry as Converted creates a booking awaiting confirmation."
+        onRefresh={async () => {
+          await refresh();
+          notify("Enquiries refreshed.");
+        }}
         action={
           <Button
             variant="contained"
@@ -174,17 +270,29 @@ export default function EnquiriesPage() {
             source: values.source,
             status: values.status as Enquiry["status"],
           };
-          upsertFromEnquiry({
+          const clientId = upsertFromEnquiry({
             name: patch.name,
             email: patch.email,
             phone: patch.phone,
             venue: patch.venue,
           });
+          const wasConverted = selected?.status === "Converted";
           if (selected) {
             updateRow(selected.id, patch);
-            notify("Enquiry updated. Client saved from this enquiry.");
           } else {
             addRow((id) => ({ id, ...patch }));
+          }
+
+          if (patch.status === "Converted" && !wasConverted) {
+            const created = createBookingFromEnquiry(patch, clientId);
+            notify(
+              created
+                ? "Enquiry converted. Booking created as Awaiting Confirmation."
+                : "Enquiry marked Converted. Matching booking already exists.",
+            );
+          } else if (selected) {
+            notify("Enquiry updated. Client saved from this enquiry.");
+          } else {
             notify("Enquiry added. Client created from this enquiry.");
           }
           setFormOpen(false);
@@ -198,8 +306,25 @@ export default function EnquiriesPage() {
         onClose={() => setStatusOpen(false)}
         onSave={(status) => {
           if (selected) {
-            updateRow(selected.id, { status: status as Enquiry["status"] });
-            notify("Enquiry status updated.");
+            const nextStatus = status as Enquiry["status"];
+            const wasConverted = selected.status === "Converted";
+            updateRow(selected.id, { status: nextStatus });
+            if (nextStatus === "Converted" && !wasConverted) {
+              const clientId = upsertFromEnquiry({
+                name: selected.name,
+                email: selected.email,
+                phone: selected.phone,
+                venue: selected.venue,
+              });
+              const created = createBookingFromEnquiry(selected, clientId);
+              notify(
+                created
+                  ? "Enquiry converted. Booking created as Awaiting Confirmation."
+                  : "Enquiry marked Converted. Matching booking already exists.",
+              );
+            } else {
+              notify("Enquiry status updated.");
+            }
           }
           setStatusOpen(false);
         }}

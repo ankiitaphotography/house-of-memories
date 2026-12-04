@@ -23,7 +23,7 @@ import type { Column, TeamMember, UserRole } from "@/types";
 
 export default function TeamPage() {
   const { notify } = useFeedback();
-  const { rows, addRow, updateRow, deleteRow } = useTeam();
+  const { rows, refresh, addRow, updateRow, deleteRow } = useTeam();
   const [formOpen, setFormOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [selected, setSelected] = useState<TeamMember | null>(null);
@@ -82,6 +82,10 @@ export default function TeamPage() {
       <PageHeader
         title="Team Management"
         subtitle="Per-day rates apply to packages. Per-hour rates apply to services."
+        onRefresh={async () => {
+          await refresh();
+          notify("Team refreshed.");
+        }}
         action={
           <Button
             variant="contained"

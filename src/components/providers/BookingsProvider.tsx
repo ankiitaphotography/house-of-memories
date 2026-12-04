@@ -7,16 +7,25 @@ import type { Booking } from "@/types";
 
 interface BookingsContextValue {
   rows: Booking[];
+  ready: boolean;
+  refresh: () => Promise<void>;
   addRow: (factory: (id: number) => Booking) => void;
   updateRow: (id: number, patch: Partial<Booking>) => void;
   deleteRow: (id: number) => void;
+  replaceRows: (next: Booking[] | ((prev: Booking[]) => Booking[])) => void;
 }
 
 const BookingsContext = createContext<BookingsContextValue | undefined>(undefined);
 
 export function BookingsProvider({ children }: { children: React.ReactNode }) {
-  const { rows, addRow, updateRow, deleteRow } = useDbCollection("bookings", seed);
-  const value = useMemo(() => ({ rows, addRow, updateRow, deleteRow }), [rows, addRow, updateRow, deleteRow]);
+  const { rows, ready, refresh, addRow, updateRow, deleteRow, replaceRows } = useDbCollection(
+    "bookings",
+    seed,
+  );
+  const value = useMemo(
+    () => ({ rows, ready, refresh, addRow, updateRow, deleteRow, replaceRows }),
+    [rows, ready, refresh, addRow, updateRow, deleteRow, replaceRows],
+  );
   return <BookingsContext.Provider value={value}>{children}</BookingsContext.Provider>;
 }
 

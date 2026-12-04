@@ -18,7 +18,7 @@ import type { Client, Column } from "@/types";
 
 export default function ClientsPage() {
   const { notify } = useFeedback();
-  const { rows, addRow, updateRow, deleteRow } = useClients();
+  const { rows, refresh, addRow, updateRow, deleteRow } = useClients();
   const [query, setQuery] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [selected, setSelected] = useState<Client | null>(null);
@@ -63,6 +63,10 @@ export default function ClientsPage() {
       <PageHeader
         title="Clients Management"
         subtitle="Client directory dummy data — ready to map to a MySQL clients table."
+        onRefresh={async () => {
+          await refresh();
+          notify("Clients refreshed.");
+        }}
         action={
           <Button
             variant="contained"

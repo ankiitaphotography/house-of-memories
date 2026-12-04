@@ -16,27 +16,27 @@ import { TeamProvider } from "@/components/providers/TeamProvider";
 export default function StudioLayout({ children }: { children: React.ReactNode }) {
   return (
     <AuthGuard>
-      <AnalyticsProvider>
-        <ClientsProvider>
-          <ServicesProvider>
-            <TeamProvider>
-              <BookingsProvider>
-                <AssignmentsProvider>
-                  <PaymentsProvider>
-                    <TeamPaymentsProvider>
-                      <DeliveriesProvider>
-                        <EnquiriesProvider>
+      <ClientsProvider>
+        <ServicesProvider>
+          <TeamProvider>
+            <BookingsProvider>
+              <AssignmentsProvider>
+                <PaymentsProvider>
+                  <TeamPaymentsProvider>
+                    <DeliveriesProvider>
+                      <EnquiriesProvider>
+                        <AnalyticsProvider>
                           <AppShell>{children}</AppShell>
-                        </EnquiriesProvider>
-                      </DeliveriesProvider>
-                    </TeamPaymentsProvider>
-                  </PaymentsProvider>
-                </AssignmentsProvider>
-              </BookingsProvider>
-            </TeamProvider>
-          </ServicesProvider>
-        </ClientsProvider>
-      </AnalyticsProvider>
+                        </AnalyticsProvider>
+                      </EnquiriesProvider>
+                    </DeliveriesProvider>
+                  </TeamPaymentsProvider>
+                </PaymentsProvider>
+              </AssignmentsProvider>
+            </BookingsProvider>
+          </TeamProvider>
+        </ServicesProvider>
+      </ClientsProvider>
     </AuthGuard>
   );
 }

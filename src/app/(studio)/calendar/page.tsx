@@ -17,6 +17,7 @@ import { StatusChip } from "@/components/common/StatusChip";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { BookingDetailsDialog } from "@/components/calendar/BookingDetailsDialog";
 import { useBookings } from "@/components/providers/BookingsProvider";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { formatDate, formatDates, isPastDate } from "@/lib/format";
 import type { Booking } from "@/types";
 
@@ -70,7 +71,8 @@ function liveOnDate(booking: Booking, date: string) {
 
 export default function CalendarPage() {
   const router = useRouter();
-  const { rows } = useBookings();
+  const { notify } = useFeedback();
+  const { rows, refresh } = useBookings();
   const today = useMemo(() => new Date(), []);
   const [year, setYear] = useState(today.getFullYear());
   const [month, setMonth] = useState(today.getMonth());
@@ -130,6 +132,10 @@ export default function CalendarPage() {
       <PageHeader
         title="Calendar"
         subtitle="Past dates are locked. Only Confirmed or In Progress bookings can be opened."
+        onRefresh={async () => {
+          await refresh();
+          notify("Calendar data refreshed.");
+        }}
       />
 
       <Stack

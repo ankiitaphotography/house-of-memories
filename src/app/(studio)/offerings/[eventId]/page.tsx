@@ -33,7 +33,7 @@ export default function OfferingEventDetailPage() {
   const params = useParams<{ eventId: string }>();
   const eventId = Number(params.eventId);
   const { notify } = useFeedback();
-  const { events, tiers, compareRows, addTier, updateTier, deleteTier } = usePackageOfferings();
+  const { events, tiers, compareRows, refresh, addTier, updateTier, deleteTier } = usePackageOfferings();
   const event = events.find((item) => item.id === eventId);
   const [formOpen, setFormOpen] = useState(false);
   const [selected, setSelected] = useState<PackageTier | null>(null);
@@ -75,6 +75,10 @@ export default function OfferingEventDetailPage() {
       <PageHeader
         title={event.name}
         subtitle={event.headline}
+        onRefresh={async () => {
+          await refresh();
+          notify("Packages refreshed.");
+        }}
         action={
           <Stack direction="row" spacing={1}>
             <Button component={Link} href={`/packages/${event.slug}`} target="_blank" variant="outlined">

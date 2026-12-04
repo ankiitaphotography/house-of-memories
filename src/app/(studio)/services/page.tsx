@@ -3,7 +3,7 @@
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { DataTable } from "@/components/common/DataTable";
 import { FormDialog } from "@/components/common/FormDialog";
@@ -13,16 +13,19 @@ import { SearchField } from "@/components/common/SearchField";
 import { StatusChip } from "@/components/common/StatusChip";
 import { StatusDialog } from "@/components/common/StatusDialog";
 import { StatusTabs } from "@/components/common/StatusTabs";
+import { useCategories } from "@/components/providers/CategoriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { useServices } from "@/components/providers/ServicesProvider";
-import { ACTIVE_STATUSES, num, serviceFields } from "@/data/forms";
+import { ACTIVE_STATUSES, getServiceFields, num } from "@/data/forms";
 import { useStatusFilter } from "@/hooks/useStatusFilter";
 import { formatINR } from "@/lib/format";
 import type { Column, ServicePackage } from "@/types";
 
 export default function ServicesPage() {
   const { notify } = useFeedback();
-  const { rows, addRow, updateRow, deleteRow } = useServices();
+  const { names: eventTypes } = useCategories();
+  const { rows, refresh, addRow, updateRow, deleteRow } = useServices();
+  const serviceFields = useMemo(() => getServiceFields(eventTypes), [eventTypes]);
   const [formOpen, setFormOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [selected, setSelected] = useState<ServicePackage | null>(null);
@@ -74,6 +77,10 @@ export default function ServicesPage() {
       <PageHeader
         title="Services & Packages"
         subtitle="Offerings the studio can sell — dummy catalog for design review."
+        onRefresh={async () => {
+          await refresh();
+          notify("Catalog refreshed.");
+        }}
         action={
           <Button
             variant="contained"
@@ -94,17 +101,22 @@ export default function ServicesPage() {
       <DataTable columns={columns} rows={visible} rowKey={(row) => row.id} resetKey={`${statusTab}-${query}`} />
 
       <FormDialog
+        key={`service-form-${eventTypes.join("|")}`}
         open={formOpen}
         title={selected ? "Edit package" : "Add package"}
         fields={serviceFields}
         initialValues={
           selected
             ? { ...selected, active: selected.active ? "Active" : "Inactive" }
-            : { category: "Package", active: "Active" }
+            : { category: "Package", active: "Active", event_type: eventTypes[0] ?? "" }
         }
         submitLabel={selected ? "Update package" : "Add package"}
         onClose={() => setFormOpen(false)}
         onSubmit={(values) => {
+          if (!values.event_type) {
+            notify("Pick an event type from Categories.");
+            return;
+          }
           const patch = {
             name: values.name,
             category: values.category as ServicePackage["category"],
@@ -115,10 +127,10 @@ export default function ServicesPage() {
           };
           if (selected) {
             updateRow(selected.id, patch);
-            notify("Package updated. Dummy data only for now.");
+            notify("Package updated.");
           } else {
             addRow((id) => ({ id, bookings: 0, ...patch }));
-            notify("Package added. Dummy data only for now.");
+            notify("Package added.");
           }
           setFormOpen(false);
         }}

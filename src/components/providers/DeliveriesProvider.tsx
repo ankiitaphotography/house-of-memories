@@ -16,6 +16,7 @@ import type { Delivery, DeliveryStep } from "@/types";
 
 interface DeliveriesContextValue {
   rows: Delivery[];
+  refresh: () => Promise<void>;
   updateRow: (id: number, patch: Partial<Delivery>) => void;
   updateSteps: (id: number, steps: DeliveryStep[]) => void;
 }
@@ -36,7 +37,7 @@ function withSteps(rows: Delivery[]) {
 
 export function DeliveriesProvider({ children }: { children: React.ReactNode }) {
   const { rows: bookings } = useBookings();
-  const { rows, ready, replaceRows } = useDbCollection("deliveries", withSteps(seed));
+  const { rows, ready, refresh, replaceRows } = useDbCollection("deliveries", withSteps(seed));
 
   useEffect(() => {
     if (!ready) return;
@@ -106,7 +107,10 @@ export function DeliveriesProvider({ children }: { children: React.ReactNode }) 
     [updateRow],
   );
 
-  const value = useMemo(() => ({ rows, updateRow, updateSteps }), [rows, updateRow, updateSteps]);
+  const value = useMemo(
+    () => ({ rows, refresh, updateRow, updateSteps }),
+    [rows, refresh, updateRow, updateSteps],
+  );
 
   return <DeliveriesContext.Provider value={value}>{children}</DeliveriesContext.Provider>;
 }

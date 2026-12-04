@@ -20,7 +20,7 @@ import type { PaymentStatus, TeamPayment } from "@/types";
 export default function TeamPaymentsPage() {
   const { notify } = useFeedback();
   const { rows: team } = useTeam();
-  const { rows, updateRow } = useTeamPayments();
+  const { rows, refresh, updateRow } = useTeamPayments();
   const [formOpen, setFormOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -43,6 +43,10 @@ export default function TeamPaymentsPage() {
       <PageHeader
         title="Team Payments"
         subtitle="Created when a team member is assigned. Open a member to update paid amounts and view history."
+        onRefresh={async () => {
+          await refresh();
+          notify("Team payments refreshed.");
+        }}
       />
       <StatusTabs value={statusTab} options={PAYMENT_STATUSES} counts={counts} onChange={setStatusTab} />
       <Box sx={{ mb: 2 }}>

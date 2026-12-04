@@ -1,6 +1,6 @@
 import type { RowDataPacket } from "mysql2";
 import { execute, getPool, queryRows } from "@/lib/db";
-import { SCHEMA_STATEMENTS } from "@/lib/schema";
+import { SCHEMA_MIGRATIONS, SCHEMA_STATEMENTS } from "@/lib/schema";
 import type {
   Assignment,
   Booking,
@@ -81,6 +81,13 @@ export async function ensureStoreTable() {
   for (const statement of SCHEMA_STATEMENTS) {
     await execute(statement);
   }
+  for (const statement of SCHEMA_MIGRATIONS) {
+    try {
+      await execute(statement);
+    } catch {
+      // Column/table may already exist on upgraded databases.
+    }
+  }
 }
 
 async function replaceTable(table: string, rows: Record<string, unknown>[], columns: string[]) {
@@ -129,6 +136,7 @@ async function getBookings(): Promise<Booking[]> {
     event_dates: asJson<string[]>(row.event_dates, []),
     venue: String(row.venue),
     package_name: String(row.package_name),
+    addons: asJson<string[]>(row.addons, []),
     booking_type: row.booking_type as Booking["booking_type"],
     referred_by: String(row.referred_by ?? ""),
     status: row.status as Booking["status"],
@@ -142,7 +150,8 @@ async function setBookings(data: Booking[]) {
     "bookings",
     data.map((row) => ({
       ...row,
-      event_dates: JSON.stringify(row.event_dates),
+      event_dates: JSON.stringify(row.event_dates ?? []),
+      addons: JSON.stringify(row.addons ?? []),
     })),
     [
       "id",
@@ -153,6 +162,7 @@ async function setBookings(data: Booking[]) {
       "event_dates",
       "venue",
       "package_name",
+      "addons",
       "booking_type",
       "referred_by",
       "status",

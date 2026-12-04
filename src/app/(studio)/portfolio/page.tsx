@@ -19,9 +19,10 @@ import { SearchField } from "@/components/common/SearchField";
 import { StatusDialog } from "@/components/common/StatusDialog";
 import { StatusTabs } from "@/components/common/StatusTabs";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
+import { useCategories } from "@/components/providers/CategoriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
-import { FEATURED_STATUSES, portfolioFields } from "@/data/forms";
+import { FEATURED_STATUSES, getPortfolioFields } from "@/data/forms";
 import { photoCount } from "@/data/portfolio";
 import { formatDate } from "@/lib/format";
 import type { PortfolioEntry, PortfolioPublishStatus } from "@/types";
@@ -37,7 +38,9 @@ function slugify(value: string) {
 
 export default function PortfolioPage() {
   const { notify } = useFeedback();
-  const { categories, entries, addEntry, updateEntry, deleteEntry } = usePortfolio();
+  const { names: categoryNames, findPortfolioCategory } = useCategories();
+  const { categories, entries, refresh, addEntry, updateEntry, deleteEntry } = usePortfolio();
+  const portfolioFields = useMemo(() => getPortfolioFields(categoryNames), [categoryNames]);
   const [query, setQuery] = useState("");
   const [statusTab, setStatusTab] = useState("All");
   const [formOpen, setFormOpen] = useState(false);
@@ -72,6 +75,10 @@ export default function PortfolioPage() {
       <PageHeader
         title="Portfolio Entries"
         subtitle="Manage client stories, categories, and photo galleries for the public website."
+        onRefresh={async () => {
+          await refresh();
+          notify("Portfolio refreshed.");
+        }}
         action={
           <Button
             variant="contained"
@@ -197,7 +204,7 @@ export default function PortfolioPage() {
                 featured: selected.featured ? "Featured" : "Regular",
               }
             : {
-                category: categories[0]?.name ?? "Weddings",
+                category: categoryNames[0] ?? categories[0]?.name ?? "Wedding",
                 featured: "Regular",
                 status: "Draft",
                 event_date: new Date().toISOString().slice(0, 10),
@@ -206,11 +213,15 @@ export default function PortfolioPage() {
         submitLabel={selected ? "Update entry" : "Add entry"}
         onClose={() => setFormOpen(false)}
         onSubmit={(values) => {
-          const category = categories.find((item) => item.name === values.category) ?? categories[0];
+          const globalMatch = { name: values.category, slug: slugify(values.category) };
+          const portfolioCategory =
+            findPortfolioCategory(globalMatch) ??
+            categories.find((item) => item.name === values.category) ??
+            categories[0];
           const patch = {
             title: values.title,
             slug: slugify(values.title),
-            category_id: category?.id ?? 1,
+            category_id: portfolioCategory?.id ?? 1,
             category: values.category,
             event_date: values.event_date,
             location: values.location,
@@ -224,7 +235,9 @@ export default function PortfolioPage() {
           } else {
             addEntry((id) => ({
               id,
-              cover: category?.cover ?? "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80",
+              cover:
+                portfolioCategory?.cover ??
+                "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80",
               photography_team: "",
               cinematography_team: "",
               drone: false,

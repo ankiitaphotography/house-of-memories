@@ -7,16 +7,21 @@ import type { ServicePackage } from "@/types";
 
 interface ServicesContextValue {
   rows: ServicePackage[];
+  refresh: () => Promise<void>;
   addRow: (factory: (id: number) => ServicePackage) => void;
   updateRow: (id: number, patch: Partial<ServicePackage>) => void;
   deleteRow: (id: number) => void;
+  replaceRows: (next: ServicePackage[] | ((prev: ServicePackage[]) => ServicePackage[])) => void;
 }
 
 const ServicesContext = createContext<ServicesContextValue | undefined>(undefined);
 
 export function ServicesProvider({ children }: { children: React.ReactNode }) {
-  const { rows, addRow, updateRow, deleteRow } = useDbCollection("services", seed);
-  const value = useMemo(() => ({ rows, addRow, updateRow, deleteRow }), [rows, addRow, updateRow, deleteRow]);
+  const { rows, refresh, addRow, updateRow, deleteRow, replaceRows } = useDbCollection("services", seed);
+  const value = useMemo(
+    () => ({ rows, refresh, addRow, updateRow, deleteRow, replaceRows }),
+    [rows, refresh, addRow, updateRow, deleteRow, replaceRows],
+  );
   return <ServicesContext.Provider value={value}>{children}</ServicesContext.Provider>;
 }
 
