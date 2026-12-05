@@ -52,8 +52,8 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
     ready: tiersReady,
     refresh: refreshTiers,
     addRow: addTier,
-    updateRow: updateTier,
-    deleteRow: deleteTier,
+    updateRow: updateTierRow,
+    deleteRow: deleteTierRow,
     replaceRows: replaceTiers,
   } = useDbCollection("package_tiers", tierSeed);
   const {
@@ -113,6 +113,43 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
       replaceCompare((prev) => prev.filter((row) => row.event_id !== id));
     },
     [replaceCompare, replaceEvents, replaceTiers],
+  );
+
+  const updateTier = useCallback(
+    (id: number, patch: Partial<PackageTier>) => {
+      const current = tiers.find((row) => row.id === id);
+      updateTierRow(id, patch);
+      if (!current?.slug || !patch.slug || patch.slug === current.slug) return;
+      const previousSlug = current.slug;
+      const nextSlug = patch.slug;
+      replaceCompare((prev) =>
+        prev.map((row) => {
+          if (row.event_id !== current.event_id || !(previousSlug in row.values)) return row;
+          const values = { ...row.values };
+          values[nextSlug] = values[previousSlug];
+          delete values[previousSlug];
+          return { ...row, values };
+        }),
+      );
+    },
+    [replaceCompare, tiers, updateTierRow],
+  );
+
+  const deleteTier = useCallback(
+    (id: number) => {
+      const current = tiers.find((row) => row.id === id);
+      deleteTierRow(id);
+      if (!current) return;
+      replaceCompare((prev) =>
+        prev.map((row) => {
+          if (row.event_id !== current.event_id || !(current.slug in row.values)) return row;
+          const values = { ...row.values };
+          delete values[current.slug];
+          return { ...row, values };
+        }),
+      );
+    },
+    [deleteTierRow, replaceCompare, tiers],
   );
 
   const setCompareRows = useCallback(

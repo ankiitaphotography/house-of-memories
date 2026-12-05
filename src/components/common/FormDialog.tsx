@@ -23,6 +23,7 @@ import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
 import { useEffect, useRef, useState } from "react";
+import { ImageUploadField } from "@/components/common/ImageUploadField";
 import { isMemberBusyOnDate, type DateAssignmentDraft } from "@/components/providers/AssignmentsProvider";
 import { ASSIGNMENT_STATUSES, bookingNeedsAssignments } from "@/data/forms";
 import { formatDate, isPastDate, parseDateList, todayKey } from "@/lib/format";
@@ -31,7 +32,7 @@ import type { Assignment, TeamMember } from "@/types";
 export interface FormField {
   name: string;
   label: string;
-  type?: "text" | "number" | "date" | "dates" | "select" | "multiselect" | "autocomplete" | "textarea";
+  type?: "text" | "number" | "date" | "dates" | "select" | "multiselect" | "autocomplete" | "textarea" | "image";
   required?: boolean;
   options?: string[];
   optionsFrom?: { field: string; options: Record<string, string[]> };
@@ -249,6 +250,9 @@ export function FormDialog({
           errors[field.name] = "Past dates cannot be added.";
         }
       }
+      if (field.type === "image" && field.required && !(payload[field.name] ?? "").trim()) {
+        errors[field.name] = "Upload an image.";
+      }
     }
     if (Object.keys(errors).length) {
       setDateErrors(errors);
@@ -391,6 +395,21 @@ export function FormDialog({
                       </Box>
                     ) : null}
                   </Stack>
+                </Grid>
+              ) : field.type === "image" ? (
+                <Grid key={field.name} size={{ xs: 12, sm: 6 }}>
+                  <ImageUploadField
+                    label={field.label}
+                    value={values[field.name] ?? ""}
+                    required={field.required}
+                    disabled={Boolean(field.disabled)}
+                    helperText={fieldHelperText(field)}
+                    errorText={dateErrors[field.name]}
+                    onChange={(url) => {
+                      applyFieldValue(field, url);
+                      setDateErrors((current) => ({ ...current, [field.name]: "" }));
+                    }}
+                  />
                 </Grid>
               ) : (
                 <Grid key={field.name} size={{ xs: 12, sm: field.type === "textarea" ? 12 : 6 }}>

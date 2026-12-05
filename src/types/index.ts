@@ -212,6 +212,56 @@ export interface PackageSiteMeta {
   process_steps: { title: string; copy: string }[];
 }
 
+export interface WebsiteHomeHero {
+  kicker: string;
+  title: string;
+  copy: string;
+  points: string[];
+  image: string;
+  aside: string;
+}
+
+export interface WebsiteHomeService {
+  title: string;
+  copy: string;
+  image: string;
+  video?: boolean;
+}
+
+export interface WebsiteHomeStory {
+  title: string;
+  copy: string;
+  image: string;
+}
+
+export interface WebsiteHomeAbout {
+  /** Small uppercase label above the main title (e.g. About House of Memories). */
+  eyebrow: string;
+  /** Large heading in the about section. */
+  title: string;
+  copy: string;
+  button_label: string;
+  button_url: string;
+  image: string;
+  still: string;
+}
+
+export interface WebsiteHomeContact {
+  phone: string;
+  email: string;
+  address: string;
+  ctaImage: string;
+}
+
+/** Marketing home banners and section images — edited from studio Website Media. */
+export interface WebsiteHomeContent {
+  hero: WebsiteHomeHero;
+  services: WebsiteHomeService[];
+  stories: WebsiteHomeStory[];
+  about: WebsiteHomeAbout;
+  contact: WebsiteHomeContact;
+}
+
 export type PortfolioPublishStatus = "Published" | "Draft";
 
 export type PortfolioSectionType = "Event / Function" | "Portrait" | "Candid" | "Details" | "Highlights";

@@ -247,8 +247,29 @@ export const packageEventFields: FormField[] = [
   { name: "icon", label: "Icon key", type: "select", options: PACKAGE_EVENT_ICONS, required: true },
   { name: "headline", label: "Website page headline", required: true },
   { name: "description", label: "Short description", type: "textarea", required: true },
+  {
+    name: "cover",
+    label: "Cover image",
+    type: "image",
+    required: true,
+  },
   { name: "display_order", label: "Display order", type: "number", required: true },
   { name: "active", label: "Website packages status", type: "select", options: ACTIVE_STATUSES, required: true },
+];
+
+export const packageMetaFields: FormField[] = [
+  { name: "hero_title", label: "Packages page title", required: true },
+  { name: "hero_copy", label: "Packages page copy", type: "textarea", required: true },
+  {
+    name: "hero_image",
+    label: "Packages banner image",
+    type: "image",
+    required: true,
+  },
+  { name: "payment_note", label: "Payment note", required: true },
+  { name: "delivery_photos", label: "Photo delivery note", required: true },
+  { name: "delivery_video", label: "Video delivery note", required: true },
+  { name: "customizable_note", label: "Customizable note", required: true },
 ];
 
 export const packageTierFields: FormField[] = [
@@ -261,6 +282,32 @@ export const packageTierFields: FormField[] = [
   { name: "display_order", label: "Display order", type: "number", required: true },
   { name: "active", label: "Status", type: "select", options: ACTIVE_STATUSES, required: true },
 ];
+
+/** Compare-table row form — one value field per package tier (Yes/No or text). */
+export function getCompareRowFields(tiers: { slug: string; name: string }[]): FormField[] {
+  return [
+    { name: "label", label: "Feature label", required: true },
+    { name: "display_order", label: "Display order", type: "number", required: true },
+    ...tiers.map((tier) => ({
+      name: `value_${tier.slug}`,
+      label: `${tier.name} value`,
+      required: false,
+    })),
+  ];
+}
+
+export function compareValueToForm(value: string | boolean | undefined) {
+  if (value === true) return "Yes";
+  if (value === false) return "No";
+  return value ?? "";
+}
+
+export function formToCompareValue(raw: string): string | boolean {
+  const value = raw.trim();
+  if (/^yes$/i.test(value)) return true;
+  if (/^no$/i.test(value)) return false;
+  return value;
+}
 
 export const packageAddonFields: FormField[] = [
   { name: "name", label: "Add-on name", required: true },

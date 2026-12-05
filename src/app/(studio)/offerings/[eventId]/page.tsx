@@ -18,9 +18,14 @@ import { RowActions } from "@/components/common/RowActions";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
-import { packageTierFields } from "@/data/forms";
+import {
+  compareValueToForm,
+  formToCompareValue,
+  getCompareRowFields,
+  packageTierFields,
+} from "@/data/forms";
 import { formatINR } from "@/lib/format";
-import type { PackageTier } from "@/types";
+import type { PackageCompareRow, PackageTier } from "@/types";
 
 function slugify(value: string) {
   return value
@@ -33,10 +38,13 @@ export default function OfferingEventDetailPage() {
   const params = useParams<{ eventId: string }>();
   const eventId = Number(params.eventId);
   const { notify } = useFeedback();
-  const { events, tiers, compareRows, refresh, addTier, updateTier, deleteTier } = usePackageOfferings();
+  const { events, tiers, compareRows, refresh, addTier, updateTier, deleteTier, setCompareRows } =
+    usePackageOfferings();
   const event = events.find((item) => item.id === eventId);
   const [formOpen, setFormOpen] = useState(false);
+  const [compareOpen, setCompareOpen] = useState(false);
   const [selected, setSelected] = useState<PackageTier | null>(null);
+  const [selectedCompare, setSelectedCompare] = useState<PackageCompareRow | null>(null);
 
   const eventTiers = useMemo(
     () =>
@@ -52,6 +60,7 @@ export default function OfferingEventDetailPage() {
         .sort((a, b) => a.display_order - b.display_order),
     [compareRows, eventId],
   );
+  const compareFields = useMemo(() => getCompareRowFields(eventTiers), [eventTiers]);
 
   if (!event) {
     return (
@@ -166,9 +175,26 @@ export default function OfferingEventDetailPage() {
         ))}
       </Grid>
 
-      <Typography sx={{ fontWeight: 800, mb: 1.5 }}>Comparison table</Typography>
+      <Stack
+        direction={{ xs: "column", sm: "row" }}
+        spacing={1}
+        sx={{ justifyContent: "space-between", alignItems: { sm: "center" }, mb: 1.5 }}
+      >
+        <Typography sx={{ fontWeight: 800 }}>Comparison table</Typography>
+        <Button
+          variant="outlined"
+          startIcon={<AddRoundedIcon />}
+          disabled={!eventTiers.length}
+          onClick={() => {
+            setSelectedCompare(null);
+            setCompareOpen(true);
+          }}
+        >
+          Add compare row
+        </Button>
+      </Stack>
       <SurfaceCard sx={{ p: 2, overflowX: "auto" }}>
-        {rows.length ? (
+        {rows.length && eventTiers.length ? (
           <Box component="table" sx={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
             <Box component="thead">
               <Box component="tr">
@@ -180,6 +206,9 @@ export default function OfferingEventDetailPage() {
                     {tier.name}
                   </Box>
                 ))}
+                <Box component="th" sx={{ textAlign: "center", py: 1, fontSize: 13, width: 88 }}>
+                  Actions
+                </Box>
               </Box>
             </Box>
             <Box component="tbody">
@@ -196,12 +225,32 @@ export default function OfferingEventDetailPage() {
                       </Box>
                     );
                   })}
+                  <Box component="td" sx={{ py: 1.1, textAlign: "center" }}>
+                    <RowActions
+                      onEdit={() => {
+                        setSelectedCompare(row);
+                        setCompareOpen(true);
+                      }}
+                      deleteLabel={row.label}
+                      onDelete={() => {
+                        setCompareRows(
+                          eventId,
+                          rows.filter((item) => item.id !== row.id),
+                        );
+                        notify("Compare row deleted.");
+                      }}
+                    />
+                  </Box>
                 </Box>
               ))}
             </Box>
           </Box>
         ) : (
-          <Typography color="text.secondary">No comparison rows for this event yet. Seed data includes Wedding.</Typography>
+          <Typography color="text.secondary">
+            {eventTiers.length
+              ? "No comparison rows yet. Add rows to show the Compare packages table on the public site."
+              : "Add at least one package tier before building the comparison table."}
+          </Typography>
         )}
       </SurfaceCard>
 
@@ -256,6 +305,74 @@ export default function OfferingEventDetailPage() {
             notify("Package added.");
           }
           setFormOpen(false);
+        }}
+      />
+
+      <FormDialog
+        open={compareOpen}
+        title={selectedCompare ? "Edit compare row" : "Add compare row"}
+        fields={compareFields}
+        initialValues={
+          selectedCompare
+            ? {
+                label: selectedCompare.label,
+                display_order: selectedCompare.display_order,
+                ...Object.fromEntries(
+                  eventTiers.map((tier) => [
+                    `value_${tier.slug}`,
+                    compareValueToForm(selectedCompare.values[tier.slug]),
+                  ]),
+                ),
+              }
+            : {
+                label: "",
+                display_order: rows.length + 1,
+                ...Object.fromEntries(eventTiers.map((tier) => [`value_${tier.slug}`, ""])),
+              }
+        }
+        submitLabel={selectedCompare ? "Update row" : "Add row"}
+        onClose={() => setCompareOpen(false)}
+        onSubmit={(values) => {
+          const label = values.label.trim();
+          if (!label) {
+            notify("Feature label is required.");
+            return;
+          }
+          const nextValues: Record<string, string | boolean> = {};
+          for (const tier of eventTiers) {
+            nextValues[tier.slug] = formToCompareValue(values[`value_${tier.slug}`] ?? "");
+          }
+          const displayOrder = Number(values.display_order) || rows.length + 1;
+          if (selectedCompare) {
+            setCompareRows(
+              eventId,
+              rows
+                .map((row) =>
+                  row.id === selectedCompare.id
+                    ? { ...row, label, values: nextValues, display_order: displayOrder }
+                    : row,
+                )
+                .sort((a, b) => a.display_order - b.display_order),
+            );
+            notify("Compare row updated.");
+          } else {
+            const nextId = Math.max(0, ...compareRows.map((row) => row.id)) + 1;
+            setCompareRows(
+              eventId,
+              [
+                ...rows,
+                {
+                  id: nextId,
+                  event_id: eventId,
+                  label,
+                  values: nextValues,
+                  display_order: displayOrder,
+                },
+              ].sort((a, b) => a.display_order - b.display_order),
+            );
+            notify("Compare row added.");
+          }
+          setCompareOpen(false);
         }}
       />
     </AnimatedPage>

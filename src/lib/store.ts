@@ -21,6 +21,7 @@ import type {
   StatusSlice,
   TeamMember,
   TeamPayment,
+  WebsiteHomeContent,
 } from "@/types";
 
 export const STORE_COLLECTIONS = [
@@ -40,6 +41,7 @@ export const STORE_COLLECTIONS = [
   "package_compare",
   "package_addons",
   "package_meta",
+  "website_home",
   "dashboard_stats",
   "monthly_bookings",
   "booking_status_slices",
@@ -605,6 +607,17 @@ async function setPackageMeta(data: PackageSiteMeta) {
   );
 }
 
+async function getWebsiteHome(): Promise<WebsiteHomeContent | null> {
+  const rows = await queryRows<RowDataPacket[]>("SELECT payload FROM website_home WHERE id = 1 LIMIT 1");
+  if (!rows.length) return null;
+  return asJson<WebsiteHomeContent>(rows[0].payload, null as never);
+}
+
+async function setWebsiteHome(data: WebsiteHomeContent) {
+  await execute("DELETE FROM website_home");
+  await execute("INSERT INTO website_home (id, payload) VALUES (1, ?)", [JSON.stringify(data)]);
+}
+
 async function getDashboardStats(): Promise<DashboardStats | null> {
   const rows = await queryRows<RowDataPacket[]>("SELECT payload FROM dashboard_stats WHERE id = 1 LIMIT 1");
   if (!rows.length) return null;
@@ -703,6 +716,8 @@ export async function getCollection<T>(collection: StoreCollection): Promise<T |
       return (await getPackageAddons()) as T;
     case "package_meta":
       return (await getPackageMeta()) as T;
+    case "website_home":
+      return (await getWebsiteHome()) as T;
     case "dashboard_stats":
       return (await getDashboardStats()) as T;
     case "monthly_bookings":
@@ -765,6 +780,9 @@ export async function setCollection<T>(collection: StoreCollection, data: T) {
       return;
     case "package_meta":
       await setPackageMeta(data as PackageSiteMeta);
+      return;
+    case "website_home":
+      await setWebsiteHome(data as WebsiteHomeContent);
       return;
     case "dashboard_stats":
       await setDashboardStats(data as DashboardStats);

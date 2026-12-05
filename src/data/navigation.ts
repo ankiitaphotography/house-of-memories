@@ -16,8 +16,10 @@ import PhotoLibraryRoundedIcon from "@mui/icons-material/PhotoLibraryRounded";
 import CategoryRoundedIcon from "@mui/icons-material/CategoryRounded";
 import EventNoteRoundedIcon from "@mui/icons-material/EventNoteRounded";
 import ExtensionRoundedIcon from "@mui/icons-material/ExtensionRounded";
+import ImageRoundedIcon from "@mui/icons-material/ImageRounded";
 import AssessmentRoundedIcon from "@mui/icons-material/AssessmentRounded";
 import SettingsRoundedIcon from "@mui/icons-material/SettingsRounded";
+import WebAssetRoundedIcon from "@mui/icons-material/WebAssetRounded";
 
 export interface NavItem {
   label: string;
@@ -45,6 +47,13 @@ export const navItems: NavItem[] = [
     children: [
       { label: "Website Events", href: "/offerings", icon: EventNoteRoundedIcon },
       { label: "Add-ons", href: "/offerings/addons", icon: ExtensionRoundedIcon },
+    ],
+  },
+  {
+    label: "Website",
+    icon: WebAssetRoundedIcon,
+    children: [
+      { label: "Website Media", href: "/website-media", icon: ImageRoundedIcon },
     ],
   },
   {

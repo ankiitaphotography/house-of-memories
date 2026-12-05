@@ -181,6 +181,10 @@ export const SCHEMA_STATEMENTS = [
     customizable_note VARCHAR(255) NOT NULL,
     process_steps LONGTEXT NOT NULL
   ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
+  `CREATE TABLE IF NOT EXISTS website_home (
+    id TINYINT NOT NULL PRIMARY KEY DEFAULT 1,
+    payload LONGTEXT NOT NULL
+  ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`,
   `CREATE TABLE IF NOT EXISTS dashboard_stats (
     id TINYINT NOT NULL PRIMARY KEY DEFAULT 1,
     payload LONGTEXT NOT NULL

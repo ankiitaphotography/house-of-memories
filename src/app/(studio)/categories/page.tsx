@@ -173,6 +173,8 @@ export default function CategoriesPage() {
                 active: "Active",
                 headline: "",
                 description: "",
+                cover:
+                  "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1400&q=80",
               }
         }
         submitLabel={selected ? "Update category" : "Add category"}
@@ -184,6 +186,7 @@ export default function CategoriesPage() {
             icon: values.icon,
             headline: values.headline.trim() || `${values.name.trim()} Photography Packages`,
             description: values.description,
+            cover: values.cover.trim(),
             display_order: Number(values.display_order) || 1,
             active: values.active === "Active",
           };
@@ -191,11 +194,12 @@ export default function CategoriesPage() {
             notify("Category name is required.");
             return;
           }
+          if (!input.cover) {
+            notify("Cover image URL is required.");
+            return;
+          }
           if (selected) {
-            const renamed = updateCategory(selected.id, {
-              ...input,
-              cover: selected.cover,
-            });
+            const renamed = updateCategory(selected.id, input);
             if (renamed) renameEventType(renamed.previousName, renamed.nextName);
             notify("Category updated across studio and website.");
           } else {

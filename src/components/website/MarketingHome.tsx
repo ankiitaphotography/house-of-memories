@@ -24,19 +24,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { useWebsiteContent } from "@/components/providers/WebsiteContentProvider";
 import { Reveal } from "@/components/website/Reveal";
 import { WebsiteFooter } from "@/components/website/WebsiteFooter";
 import { WebsiteHeader } from "@/components/website/WebsiteHeader";
 import {
-  websiteAbout,
-  websiteContact,
-  websiteHero,
   websitePackages,
   websiteReviews,
-  websiteServices,
   websiteSpecialties,
   websiteStats,
-  websiteStories,
 } from "@/data/website";
 
 const cream = "#F6F1E8";
@@ -71,6 +67,12 @@ function Photo({ src, alt, sx }: { src: string; alt: string; sx?: object }) {
 
 export function MarketingHome() {
   const { notify } = useFeedback();
+  const { home } = useWebsiteContent();
+  const websiteHero = home.hero;
+  const websiteServices = home.services;
+  const websiteStories = home.stories;
+  const websiteAbout = home.about;
+  const websiteContact = home.contact;
   const [form, setForm] = useState({ name: "", email: "", phone: "", event: "Wedding", message: "" });
 
   const sendEnquiry = (event: React.FormEvent) => {
@@ -195,7 +197,7 @@ export function MarketingHome() {
           Every angle tells a different story
         </Typography>
         <Typography align="center" color="text.secondary" sx={{ mb: 4 }}>
-          Still, film, books, and air — dummy offerings until the backend is connected.
+          Still, film, books, and air — crafted for every chapter of your story.
         </Typography>
         <Grid container spacing={2}>
           {websiteServices.map((item, index) => (
@@ -295,7 +297,7 @@ export function MarketingHome() {
         <Grid container spacing={4} sx={{ alignItems: "center" }}>
           <Grid size={{ xs: 12, md: 6 }}>
             <Typography sx={{ letterSpacing: "0.18em", textTransform: "uppercase", fontSize: 12, color: "text.secondary", mb: 1 }}>
-              About House of Memories
+              {websiteAbout.eyebrow}
             </Typography>
             <Typography sx={{ fontFamily: serif, fontSize: { xs: 28, sm: 34, md: 42 }, lineHeight: 1.15, mb: 2 }}>
               {websiteAbout.title}
@@ -303,8 +305,12 @@ export function MarketingHome() {
             <Typography color="text.secondary" sx={{ mb: 3, maxWidth: 480 }}>
               {websiteAbout.copy}
             </Typography>
-            <Button href="#contact" variant="contained" sx={{ bgcolor: ink, "&:hover": { bgcolor: "#000" } }}>
-              Know our story
+            <Button
+              href={websiteAbout.button_url || "#contact"}
+              variant="contained"
+              sx={{ bgcolor: ink, "&:hover": { bgcolor: "#000" } }}
+            >
+              {websiteAbout.button_label || "Know our story"}
             </Button>
           </Grid>
           <Grid size={{ xs: 12, md: 6 }}>

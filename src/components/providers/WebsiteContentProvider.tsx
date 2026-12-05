@@ -1,0 +1,83 @@
+"use client";
+
+import { createContext, useCallback, useContext, useMemo } from "react";
+import { websiteHomeContent as seed } from "@/data/website";
+import { useDbDocument } from "@/hooks/useDbCollection";
+import type { WebsiteHomeAbout, WebsiteHomeContent } from "@/types";
+
+interface WebsiteContentContextValue {
+  home: WebsiteHomeContent;
+  ready: boolean;
+  refresh: () => Promise<void>;
+  updateHome: (patch: Partial<WebsiteHomeContent> | ((prev: WebsiteHomeContent) => WebsiteHomeContent)) => void;
+  replaceHome: (next: WebsiteHomeContent) => void;
+}
+
+const WebsiteContentContext = createContext<WebsiteContentContextValue | undefined>(undefined);
+
+function normalizeAbout(about: Partial<WebsiteHomeAbout> | undefined): WebsiteHomeAbout {
+  return {
+    ...seed.about,
+    ...about,
+    eyebrow: about?.eyebrow ?? seed.about.eyebrow,
+    title: about?.title ?? seed.about.title,
+    copy: about?.copy ?? seed.about.copy,
+    button_label: about?.button_label ?? seed.about.button_label,
+    button_url: about?.button_url ?? seed.about.button_url,
+    image: about?.image ?? seed.about.image,
+    still: about?.still ?? seed.about.still,
+  };
+}
+
+function normalizeHome(data: WebsiteHomeContent): WebsiteHomeContent {
+  return {
+    ...seed,
+    ...data,
+    hero: { ...seed.hero, ...data.hero },
+    services: data.services?.length ? data.services : seed.services,
+    stories: data.stories?.length ? data.stories : seed.stories,
+    about: normalizeAbout(data.about),
+    contact: { ...seed.contact, ...data.contact },
+  };
+}
+
+export function WebsiteContentProvider({ children }: { children: React.ReactNode }) {
+  const { data, ready, refresh, replace } = useDbDocument("website_home", seed);
+  const home = useMemo(() => normalizeHome(data), [data]);
+
+  const updateHome = useCallback(
+    (patch: Partial<WebsiteHomeContent> | ((prev: WebsiteHomeContent) => WebsiteHomeContent)) => {
+      replace((prev) => {
+        const base = normalizeHome(prev);
+        return normalizeHome(typeof patch === "function" ? patch(base) : { ...base, ...patch });
+      });
+    },
+    [replace],
+  );
+
+  const replaceHome = useCallback(
+    (next: WebsiteHomeContent) => {
+      replace(normalizeHome(next));
+    },
+    [replace],
+  );
+
+  const value = useMemo(
+    () => ({
+      home,
+      ready,
+      refresh,
+      updateHome,
+      replaceHome,
+    }),
+    [home, ready, refresh, replaceHome, updateHome],
+  );
+
+  return <WebsiteContentContext.Provider value={value}>{children}</WebsiteContentContext.Provider>;
+}
+
+export function useWebsiteContent() {
+  const ctx = useContext(WebsiteContentContext);
+  if (!ctx) throw new Error("useWebsiteContent must be used within WebsiteContentProvider");
+  return ctx;
+}

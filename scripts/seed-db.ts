@@ -38,6 +38,7 @@ async function main() {
     packageTiers,
   } = await import("../src/data/packages");
   const { portfolioCategories, portfolioEntries } = await import("../src/data/portfolio");
+  const { websiteHomeContent } = await import("../src/data/website");
   const { execute } = await import("../src/lib/db");
   const { ensureStoreTable, listTables, pingDatabase, setCollection } = await import("../src/lib/store");
 
@@ -63,6 +64,7 @@ async function main() {
     package_compare: packageCompareRows,
     package_addons: packageAddons,
     package_meta: packageSiteMeta,
+    website_home: websiteHomeContent,
     dashboard_stats: dashboardStats,
     monthly_bookings: monthlyBookings,
     booking_status_slices: bookingStatusSlices,

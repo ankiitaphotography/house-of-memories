@@ -1,3 +1,5 @@
+import type { WebsiteHomeContent } from "@/types";
+
 export const websiteNav = [
   { label: "Home", href: "/#home" },
   { label: "About", href: "/#about" },
@@ -110,8 +112,11 @@ export const websiteStats = [
 ];
 
 export const websiteAbout = {
+  eyebrow: "About House of Memories",
   title: "Capturing life’s most beautiful chapters",
-  copy: "We are a team of photographers and filmmakers who treat every booking as a family story, not a checklist. Dummy studio copy for now — this will come from the backend later.",
+  copy: "We are a team of photographers and filmmakers who treat every booking as a family story, not a checklist.",
+  button_label: "Know our story",
+  button_url: "#contact",
   image: "https://images.unsplash.com/photo-1571502189597-d7d3a0f114fd?auto=format&fit=crop&w=900&q=80",
   still: "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=700&q=80",
 };
@@ -148,4 +153,13 @@ export const websiteContact = {
   email: "hello@houseofmemories.com",
   address: "House of Memories Studio, India",
   ctaImage: "https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1800&q=80",
+};
+
+/** Seed / fallback for DB-backed home media (`website_home` collection). */
+export const websiteHomeContent: WebsiteHomeContent = {
+  hero: websiteHero,
+  services: websiteServices,
+  stories: websiteStories,
+  about: websiteAbout,
+  contact: websiteContact,
 };
