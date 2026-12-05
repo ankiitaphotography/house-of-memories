@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const ALLOWED_HINT_IP = "192.168.31.121";
+const ALLOWED_HINT_IP = "182.57.73.68";
 
 function normalizeIp(raw: string | null | undefined) {
   if (!raw) return "";
