@@ -20,6 +20,7 @@ import { useEffect, useState } from "react";
 import { BrandMark } from "@/components/common/BrandMark";
 import { AppSplash } from "@/components/common/AppSplash";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { DUMMY_LOGIN } from "@/data/dummy";
 
 const MotionBox = motion.create(Box);
 
@@ -32,17 +33,34 @@ const highlights = [
 export function LoginView() {
   const { login, user, ready } = useAuth();
   const router = useRouter();
-  const [email, setEmail] = useState("admin@houseofmemories.com");
+  const [email, setEmail] = useState(DUMMY_LOGIN.email);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [showLoginHint, setShowLoginHint] = useState(false);
 
   useEffect(() => {
     if (ready && user) {
       router.replace("/dashboard");
     }
   }, [ready, user, router]);
+
+  useEffect(() => {
+    let cancelled = false;
+    // Same-origin so the host that received this visitor can read their IP.
+    fetch("/api/client-ip", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((payload: { showLoginHint?: boolean } | null) => {
+        if (!cancelled) setShowLoginHint(Boolean(payload?.showLoginHint));
+      })
+      .catch(() => {
+        if (!cancelled) setShowLoginHint(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   if (!ready || user) {
     return <AppSplash />;
@@ -223,28 +241,30 @@ export function LoginView() {
             </Stack>
           </Box>
 
-          <Box
-            sx={{
-              mt: 3,
-              p: 1.8,
-              borderRadius: 2.5,
-              bgcolor: "#F8FAFC",
-              border: "1px dashed #D6DBE6",
-            }}
-          >
-            <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", display: "block", mb: 0.6 }}>
-              Studio login (from database)
-            </Typography>
-            <Typography
-              variant="body2"
-              sx={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", wordBreak: "break-all" }}
+          {showLoginHint ? (
+            <Box
+              sx={{
+                mt: 3,
+                p: 1.8,
+                borderRadius: 2.5,
+                bgcolor: "#F8FAFC",
+                border: "1px dashed #D6DBE6",
+              }}
             >
-              admin@houseofmemories.com
-            </Typography>
-            <Typography variant="body2" sx={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}>
-              Hom@2026
-            </Typography>
-          </Box>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: "text.secondary", display: "block", mb: 0.6 }}>
+                Studio login (from database)
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace", wordBreak: "break-all" }}
+              >
+                {DUMMY_LOGIN.email}
+              </Typography>
+              <Typography variant="body2" sx={{ fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace" }}>
+                {DUMMY_LOGIN.password}
+              </Typography>
+            </Box>
+          ) : null}
           <Button component={Link} href="/" sx={{ mt: 2 }}>
             Back to website
           </Button>
