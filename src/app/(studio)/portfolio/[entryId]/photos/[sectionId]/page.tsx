@@ -22,15 +22,19 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { POPULAR_PHOTO_TAGS, PORTFOLIO_SECTION_TYPES } from "@/data/portfolio";
+import { apiUrl } from "@/lib/api";
 import { formatDate } from "@/lib/format";
 import type { PortfolioPhoto, PortfolioSectionType } from "@/types";
+
+const ACCEPTED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const MAX_BYTES = 20 * 1024 * 1024;
 
 export default function PortfolioPhotosPage() {
   const params = useParams<{ entryId: string; sectionId: string }>();
@@ -46,9 +50,11 @@ export default function PortfolioPhotosPage() {
     entry?.category.toLowerCase().replace(/[^a-z0-9]+/g, "-") ??
     "weddings";
 
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const [dragOver, setDragOver] = useState(false);
   const [quality, setQuality] = useState("Original");
   const [resize, setResize] = useState("No Resize");
   const [watermark, setWatermark] = useState("Watermark - Small");
@@ -93,29 +99,56 @@ export default function PortfolioPhotosPage() {
     setSelectedIds(photos.map((photo) => photo.id));
   };
 
-  const simulateUpload = () => {
+  const uploadFiles = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList).filter((file) => {
+      if (!ACCEPTED_TYPES.has(file.type)) {
+        notify(`${file.name} skipped — only JPG, PNG, WEBP, or GIF.`);
+        return false;
+      }
+      if (file.size <= 0 || file.size > MAX_BYTES) {
+        notify(`${file.name} skipped — max 20 MB.`);
+        return false;
+      }
+      return true;
+    });
+    if (!files.length) return;
+
     setUploading(true);
     setUploadProgress(0);
-    let current = 0;
-    const timer = window.setInterval(() => {
-      current += 10;
-      setUploadProgress(current);
-      if (current >= 100) {
-        window.clearInterval(timer);
-        const nextId = Math.max(0, ...photos.map((photo) => photo.id)) + 1;
-        const dummy: PortfolioPhoto = {
+    const uploaded: PortfolioPhoto[] = [];
+    let nextId = Math.max(0, ...photos.map((photo) => photo.id));
+
+    try {
+      for (let index = 0; index < files.length; index += 1) {
+        const file = files[index];
+        const body = new FormData();
+        body.append("file", file);
+        const response = await fetch(apiUrl("/upload"), { method: "POST", body });
+        const payload = (await response.json().catch(() => null)) as
+          | { url?: string; filename?: string; size?: number; error?: string }
+          | null;
+        if (!response.ok || !payload?.url) {
+          throw new Error(payload?.error || `Failed to upload ${file.name}`);
+        }
+        nextId += 1;
+        uploaded.push({
           id: nextId,
-          filename: `DSC_${4600 + nextId}.jpg`,
-          url: "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80",
-          size_mb: 2.15,
+          filename: file.name || payload.filename || `photo-${nextId}.jpg`,
+          url: payload.url,
+          size_mb: Number(((payload.size ?? file.size) / (1024 * 1024)).toFixed(2)),
           tags: ["new", "upload"],
-        };
-        setSectionPhotos(entry.id, section.id, [dummy, ...photos]);
-        setUploading(false);
-        setUploadProgress(0);
-        notify("Dummy photo uploaded into this gallery.");
+        });
+        setUploadProgress(Math.round(((index + 1) / files.length) * 100));
       }
-    }, 180);
+      setSectionPhotos(entry.id, section.id, [...uploaded, ...photos]);
+      notify(uploaded.length === 1 ? "Photo uploaded." : `${uploaded.length} photos uploaded.`);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "Upload failed.");
+    } finally {
+      setUploading(false);
+      setUploadProgress(0);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   };
 
   const applyTags = (tags: string[]) => {
@@ -135,11 +168,28 @@ export default function PortfolioPhotosPage() {
     notify("Tags added to selected photos.");
   };
 
-  const deleteSelected = () => {
+  const deleteSelected = async () => {
     if (!selectedIds.length) {
       notify("Select photos first.");
       return;
     }
+    const removing = photos.filter((photo) => selectedIds.includes(photo.id));
+    const uploadUrls = removing
+      .map((photo) => photo.url)
+      .filter((url) => url.startsWith("/uploads/") || url.includes("/uploads/"));
+
+    if (uploadUrls.length) {
+      try {
+        await fetch(apiUrl("/upload"), {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ urls: uploadUrls }),
+        });
+      } catch {
+        // Still remove gallery rows even if disk cleanup fails.
+      }
+    }
+
     setSectionPhotos(
       entry.id,
       section.id,
@@ -181,7 +231,7 @@ export default function PortfolioPhotosPage() {
 
       <PageHeader
         title="Upload Photos"
-        subtitle="Manage gallery images for this album section. Dummy upload only until media storage is connected."
+        subtitle="Manage gallery images for this album section. Upload JPG, PNG, WEBP, or GIF from your computer."
       />
 
       <SurfaceCard sx={{ p: 2, mb: 2 }}>
@@ -205,16 +255,54 @@ export default function PortfolioPhotosPage() {
 
       <Grid container spacing={2}>
         <Grid size={{ xs: 12, lg: 8 }}>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            multiple
+            hidden
+            disabled={uploading}
+            onChange={(event) => {
+              const files = event.target.files;
+              if (files?.length) void uploadFiles(files);
+            }}
+          />
           <SurfaceCard
             sx={{
               p: 2.5,
               mb: 2,
-              border: "1.5px dashed #CBD5E1",
-              bgcolor: "#F8FAFC",
+              border: "1.5px dashed",
+              borderColor: dragOver ? "primary.main" : "#CBD5E1",
+              bgcolor: dragOver ? "rgba(37, 99, 235, 0.04)" : "#F8FAFC",
               textAlign: "center",
-              cursor: "pointer",
+              cursor: uploading ? "wait" : "pointer",
             }}
-            onClick={simulateUpload}
+            onClick={() => {
+              if (!uploading) fileInputRef.current?.click();
+            }}
+            onDragEnter={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setDragOver(true);
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setDragOver(true);
+            }}
+            onDragLeave={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setDragOver(false);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setDragOver(false);
+              if (uploading) return;
+              const files = event.dataTransfer.files;
+              if (files?.length) void uploadFiles(files);
+            }}
           >
             <CloudUploadRoundedIcon sx={{ fontSize: 36, color: "text.secondary", mb: 1 }} />
             <Typography sx={{ fontWeight: 800, mb: 0.5 }}>
