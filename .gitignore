@@ -40,6 +40,8 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# uploaded studio media
+# uploaded studio media (never commit user files)
 /public/uploads/*
 !/public/uploads/.gitkeep
+/storage/uploads/*
+!/storage/uploads/.gitkeep
