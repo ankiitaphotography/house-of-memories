@@ -115,7 +115,7 @@ export function HomePackagesSectionEditor({
       </SurfaceCard>
 
       <Box>
-        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1.25 }}>
+        <Stack direction="row" sx={{ mb: 1.25, alignItems: "center", justifyContent: "space-between" }}>
           <Typography variant="body2" color="text.secondary">
             Pick packages from Website Events. Names, prices, and duration update automatically on the home page.
           </Typography>
@@ -134,7 +134,7 @@ export function HomePackagesSectionEditor({
             return (
               <SurfaceCard sx={{ p: 1.5, height: "100%" }}>
                 <Stack spacing={1.25}>
-                  <Stack direction="row" alignItems="flex-start" spacing={0.5}>
+                  <Stack direction="row" spacing={0.5} sx={{ alignItems: "flex-start" }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Autocomplete
                         size="small"

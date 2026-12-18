@@ -15,16 +15,15 @@ export function WebsiteActiveSwitch({
   return (
     <Stack
       direction="row"
-      alignItems="center"
       spacing={0.25}
       onClick={(event) => event.stopPropagation()}
-      sx={{ flexShrink: 0 }}
+      sx={{ flexShrink: 0, alignItems: "center" }}
     >
       <Switch
         size="small"
         checked={active}
         onChange={(_, checked) => onChange(checked)}
-        inputProps={{ "aria-label": active ? "Set inactive on website" : "Set active on website" }}
+        aria-label={active ? "Set inactive on website" : "Set active on website"}
       />
       <Typography
         variant="caption"

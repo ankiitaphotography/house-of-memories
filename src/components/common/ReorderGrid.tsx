@@ -73,8 +73,8 @@ export function ReorderGrid<T>({
             <Stack
               direction="row"
               spacing={0.5}
-              alignItems="flex-start"
               sx={{
+                alignItems: "flex-start",
                 height: "100%",
                 borderRadius: 2,
                 outline: overIndex === index ? "2px dashed" : "none",
