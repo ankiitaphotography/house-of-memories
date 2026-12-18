@@ -13,6 +13,7 @@ import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { PhotoLightbox, SectionHeading } from "@/components/website/portfolio/PhotoLightbox";
+import { WatermarkedCover } from "@/components/website/WatermarkedMedia";
 import { WebsiteChrome, ink, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 export default function StorySectionPage() {
@@ -90,7 +91,8 @@ export default function StorySectionPage() {
         <Grid container spacing={1.25}>
           {photos.map((photo, index) => (
             <Grid key={photo.id} size={{ xs: 6, sm: 4, md: 3 }}>
-              <Box
+              <WatermarkedCover
+                src={photo.url}
                 onClick={() => setLightboxIndex(index)}
                 sx={{
                   height: { xs: 140, sm: 180, md: 210 },
@@ -98,9 +100,6 @@ export default function StorySectionPage() {
                   overflow: "hidden",
                   cursor: "pointer",
                   bgcolor: "#D9D1C4",
-                  backgroundImage: `url(${photo.url})`,
-                  backgroundSize: "cover",
-                  backgroundPosition: "center",
                   transition: "transform 280ms ease",
                   "&:hover": { transform: "scale(1.015)" },
                 }}

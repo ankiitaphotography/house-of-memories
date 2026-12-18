@@ -11,6 +11,7 @@ import { useMemo } from "react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { formatDate } from "@/lib/format";
 import { SectionHeading } from "@/components/website/portfolio/PhotoLightbox";
+import { WatermarkedCover } from "@/components/website/WatermarkedMedia";
 import { WebsiteChrome, ink, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 export default function CategoryStoriesPage() {
@@ -80,16 +81,10 @@ export default function CategoryStoriesPage() {
                 }}
               >
                 <Box sx={{ overflow: "hidden", borderRadius: 1, height: { xs: 220, md: 260 } }}>
-                  <Box
+                  <WatermarkedCover
                     className="hom-story-img"
-                    sx={{
-                      width: "100%",
-                      height: "100%",
-                      backgroundImage: `url(${story.cover})`,
-                      backgroundSize: "cover",
-                      backgroundPosition: "center",
-                      transition: "transform 420ms ease",
-                    }}
+                    src={story.cover}
+                    sx={{ width: "100%", height: "100%", transition: "transform 420ms ease" }}
                   />
                 </Box>
                 <Box>

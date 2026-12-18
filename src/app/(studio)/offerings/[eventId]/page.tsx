@@ -13,6 +13,9 @@ import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
 import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { FormDialog } from "@/components/common/FormDialog";
+import { ImageUploadField } from "@/components/common/ImageUploadField";
+import { WebsiteActiveSwitch } from "@/components/common/WebsiteActiveSwitch";
+import { useCategories } from "@/components/providers/CategoriesProvider";
 import { PageHeader } from "@/components/common/PageHeader";
 import { RowActions } from "@/components/common/RowActions";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
@@ -25,7 +28,7 @@ import {
   packageTierFields,
 } from "@/data/forms";
 import { formatINR } from "@/lib/format";
-import type { PackageCompareRow, PackageTier } from "@/types";
+import type { PackageCompareRow, PackageIncludedDetail, PackageTier } from "@/types";
 
 function slugify(value: string) {
   return value
@@ -34,12 +37,45 @@ function slugify(value: string) {
     .replace(/(^-|-$)/g, "");
 }
 
+function includedToText(included: PackageIncludedDetail[]) {
+  return included.map((item) => `${item.label} | ${item.value}`).join("\n");
+}
+
+function guessIncludedIcon(label: string) {
+  const text = label.toLowerCase();
+  if (/team|photographer|crew/.test(text)) return "Groups";
+  if (/video|film|reel|teaser|cinema/.test(text)) return "Movie";
+  if (/duration|hour|day|time/.test(text)) return "Schedule";
+  if (/album|book/.test(text)) return "MenuBook";
+  if (/drone/.test(text)) return "Flight";
+  return "Camera";
+}
+
+/** Parses "Label | Value" lines, keeping the existing icon for labels that already exist. */
+function textToIncluded(text: string, previous: PackageIncludedDetail[], features: string[]) {
+  const lines = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!lines.length) {
+    return features.map((feature) => ({ label: feature, value: "", icon: guessIncludedIcon(feature) }));
+  }
+  return lines.map((line) => {
+    const [rawLabel, ...rest] = line.split("|");
+    const label = rawLabel.trim();
+    const value = rest.join("|").trim();
+    const existing = previous.find((item) => item.label.toLowerCase() === label.toLowerCase());
+    return { label, value, icon: existing?.icon ?? guessIncludedIcon(label) };
+  });
+}
+
 export default function OfferingEventDetailPage() {
   const params = useParams<{ eventId: string }>();
   const eventId = Number(params.eventId);
   const { notify } = useFeedback();
   const { events, tiers, compareRows, refresh, addTier, updateTier, deleteTier, setCompareRows } =
     usePackageOfferings();
+  const { updateCategory, setCategoryActive } = useCategories();
   const event = events.find((item) => item.id === eventId);
   const [formOpen, setFormOpen] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
@@ -109,24 +145,42 @@ export default function OfferingEventDetailPage() {
 
       <SurfaceCard sx={{ p: 2, mb: 2.5 }}>
         <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-          <Box
-            sx={{
-              width: { xs: "100%", md: 220 },
-              height: 140,
-              borderRadius: 2,
-              flexShrink: 0,
-              bgcolor: "#E5E7EB",
-              backgroundImage: `url(${event.cover})`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }}
-          />
-          <Box>
-            <Typography color="text.secondary" sx={{ mb: 1 }}>
-              {event.description}
-            </Typography>
+          <Box sx={{ width: { xs: "100%", md: 260 }, flexShrink: 0 }}>
+            <ImageUploadField
+              label="Cover image"
+              value={event.cover}
+              previewHeight={140}
+              onChange={(url) => {
+                updateCategory(event.id, {
+                  name: event.name,
+                  slug: event.slug,
+                  icon: event.icon,
+                  headline: event.headline,
+                  description: event.description,
+                  display_order: event.display_order,
+                  active: event.active,
+                  cover: url,
+                });
+                notify("Cover image updated.");
+              }}
+            />
+          </Box>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 1, mb: 1 }}>
+              <Typography color="text.secondary">{event.description}</Typography>
+              <WebsiteActiveSwitch
+                active={event.active}
+                onChange={(active) => {
+                  setCategoryActive(event.id, active);
+                  notify(
+                    active
+                      ? `${event.name} is active on the website.`
+                      : `${event.name} is hidden from the packages list.`,
+                  );
+                }}
+              />
+            </Stack>
             <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
-              <Chip size="small" label={event.active ? "Active" : "Inactive"} color={event.active ? "success" : "default"} />
               <Chip size="small" label={`${eventTiers.length} packages`} />
               <Chip size="small" label={`${rows.length} compare rows`} />
             </Stack>
@@ -263,6 +317,7 @@ export default function OfferingEventDetailPage() {
             ? {
                 ...selected,
                 features: selected.features.join("\n"),
+                included: includedToText(selected.included ?? []),
                 popular: selected.popular ? "Yes" : "No",
                 active: selected.active ? "Active" : "Inactive",
               }
@@ -272,6 +327,7 @@ export default function OfferingEventDetailPage() {
                 display_order: eventTiers.length + 1,
                 duration: "2 Days",
                 features: "1 Photographer\nEdited Photos\nOnline Gallery",
+                included: "Team | 1 Photographer\nPhoto Coverage | Edited Photos\nCoverage Duration | 2 Days",
               }
         }
         submitLabel={selected ? "Update package" : "Add package"}
@@ -288,6 +344,7 @@ export default function OfferingEventDetailPage() {
             price: Number(values.price) || 0,
             duration: values.duration,
             features,
+            included: textToIncluded(values.included ?? "", selected?.included ?? [], features),
             popular: values.popular === "Yes",
             display_order: Number(values.display_order) || 1,
             active: values.active === "Active",
@@ -296,12 +353,7 @@ export default function OfferingEventDetailPage() {
             updateTier(selected.id, patch);
             notify("Package updated.");
           } else {
-            addTier((id) => ({
-              id,
-              event_id: event.id,
-              included: features.map((feature) => ({ label: "Include", value: feature, icon: "Camera" })),
-              ...patch,
-            }));
+            addTier((id) => ({ id, event_id: event.id, ...patch }));
             notify("Package added.");
           }
           setFormOpen(false);

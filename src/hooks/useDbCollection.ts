@@ -4,8 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiUrl } from "@/lib/api";
 import type { StoreCollection } from "@/lib/store";
 
+export const SAVE_ERROR_EVENT = "hom:save-error";
+
 async function fetchCollection<T>(collection: StoreCollection, fallback: T): Promise<T> {
-  const response = await fetch(apiUrl(`/store/${collection}`), { cache: "no-store" });
+  // Query-string cache buster: hosting CDNs may ignore request cache headers.
+  const response = await fetch(apiUrl(`/store/${collection}?_=${Date.now()}`), { cache: "no-store" });
   if (!response.ok) return fallback;
   const data = (await response.json()) as T | null;
   return data == null ? fallback : data;
@@ -21,6 +24,24 @@ async function saveCollection<T>(collection: StoreCollection, data: T) {
     const payload = (await response.json().catch(() => null)) as { error?: string } | null;
     throw new Error(payload?.error || "Failed to save");
   }
+}
+
+const saveQueues = new Map<StoreCollection, Promise<void>>();
+
+/** Saves for the same collection run in order so a later save can't be overwritten by an earlier one. */
+function queueSave<T>(collection: StoreCollection, data: T) {
+  const previous = saveQueues.get(collection) ?? Promise.resolve();
+  const current = previous
+    .catch(() => undefined)
+    .then(() => saveCollection(collection, data));
+  saveQueues.set(collection, current);
+  return current;
+}
+
+function reportSaveError(collection: StoreCollection, error: unknown) {
+  if (typeof window === "undefined") return;
+  const message = error instanceof Error ? error.message : "Failed to save";
+  window.dispatchEvent(new CustomEvent(SAVE_ERROR_EVENT, { detail: { collection, message } }));
 }
 
 export function useDbCollection<T extends { id: number }>(collection: StoreCollection, fallback: T[]) {
@@ -79,9 +100,9 @@ export function useDbCollection<T extends { id: number }>(collection: StoreColle
       rowsRef.current = next;
       setRows(next);
       try {
-        await saveCollection(collection, next);
-      } catch {
-        // Keep optimistic UI; next successful mutation can rewrite.
+        await queueSave(collection, next);
+      } catch (error) {
+        reportSaveError(collection, error);
       }
     },
     [collection],
@@ -174,7 +195,7 @@ export function useDbDocument<T>(collection: StoreCollection, fallback: T) {
       const resolved = typeof next === "function" ? (next as (prev: T) => T)(dataRef.current) : next;
       dataRef.current = resolved;
       setData(resolved);
-      void saveCollection(collection, resolved).catch(() => undefined);
+      void queueSave(collection, resolved).catch((error) => reportSaveError(collection, error));
     },
     [collection],
   );

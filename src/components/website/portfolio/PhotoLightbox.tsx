@@ -1,7 +1,6 @@
 "use client";
 
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
-import DownloadRoundedIcon from "@mui/icons-material/DownloadRounded";
 import IosShareRoundedIcon from "@mui/icons-material/IosShareRounded";
 import NavigateBeforeRoundedIcon from "@mui/icons-material/NavigateBeforeRounded";
 import NavigateNextRoundedIcon from "@mui/icons-material/NavigateNextRounded";
@@ -12,6 +11,7 @@ import IconButton from "@mui/material/IconButton";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import type { PortfolioPhoto } from "@/types";
+import { WatermarkedImage } from "@/components/website/WatermarkedMedia";
 import { cream, ink, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 interface PhotoLightboxProps {
@@ -30,9 +30,10 @@ export function PhotoLightbox({ photos, index, onClose, onChange }: PhotoLightbo
       fullScreen
       open={open}
       onClose={onClose}
+      onContextMenu={(event) => event.preventDefault()}
       slotProps={{
         paper: {
-          sx: { bgcolor: "#0B0B0B", color: "#fff" },
+          sx: { bgcolor: "#0B0B0B", color: "#fff", userSelect: "none" },
         },
       }}
     >
@@ -46,10 +47,15 @@ export function PhotoLightbox({ photos, index, onClose, onChange }: PhotoLightbo
               <IconButton sx={{ color: "#fff" }} aria-label="Zoom">
                 <ZoomInRoundedIcon />
               </IconButton>
-              <IconButton sx={{ color: "#fff" }} aria-label="Download" href={photo.url} target="_blank">
-                <DownloadRoundedIcon />
-              </IconButton>
-              <IconButton sx={{ color: "#fff" }} aria-label="Share">
+              <IconButton
+                sx={{ color: "#fff" }}
+                aria-label="Share gallery page"
+                onClick={() => {
+                  if (typeof navigator !== "undefined" && navigator.share) {
+                    void navigator.share({ title: "House of Memories", url: window.location.href });
+                  }
+                }}
+              >
                 <IosShareRoundedIcon />
               </IconButton>
               <IconButton sx={{ color: "#fff" }} onClick={onClose} aria-label="Close">
@@ -65,11 +71,12 @@ export function PhotoLightbox({ photos, index, onClose, onChange }: PhotoLightbo
             >
               <NavigateBeforeRoundedIcon />
             </IconButton>
-            <Box
-              component="img"
+            <WatermarkedImage
               src={photo.url}
               alt={photo.filename}
-              sx={{ maxWidth: "100%", maxHeight: "70dvh", objectFit: "contain", borderRadius: 1 }}
+              fit="contain"
+              denseWatermark
+              sx={{ maxWidth: "100%", maxHeight: "70dvh", borderRadius: 1, mx: "auto" }}
             />
             <IconButton
               onClick={() => onChange(((index ?? 0) + 1) % photos.length)}
@@ -105,7 +112,7 @@ export function PhotoLightbox({ photos, index, onClose, onChange }: PhotoLightbo
                   opacity: i === index ? 1 : 0.55,
                 }}
               >
-                <Box component="img" src={item.url} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                <WatermarkedImage src={item.url} alt="" sx={{ width: "100%", height: "100%" }} />
               </Box>
             ))}
           </Stack>

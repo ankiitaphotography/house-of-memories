@@ -224,7 +224,11 @@ export interface WebsiteHomeHero {
 export interface WebsiteHomeService {
   title: string;
   copy: string;
+  /** Thumbnail shown on the home services grid (and poster until play when `video_url` is set). */
   image: string;
+  /** YouTube / Instagram URL or pasted embed iframe. When set, visitors can play video over the thumbnail. */
+  video_url?: string;
+  /** @deprecated Prefer `video_url` — kept when loading older saved home content. */
   video?: boolean;
 }
 
@@ -253,6 +257,19 @@ export interface WebsiteHomeContact {
   ctaImage: string;
 }
 
+/** One website package tier highlighted on the marketing home page. */
+export interface WebsiteHomePackageHighlight {
+  tier_id: number;
+}
+
+export interface WebsiteHomePackages {
+  title: string;
+  subtitle: string;
+  cta_label: string;
+  cta_url: string;
+  highlights: WebsiteHomePackageHighlight[];
+}
+
 /** Marketing home banners and section images — edited from studio Website Media. */
 export interface WebsiteHomeContent {
   hero: WebsiteHomeHero;
@@ -260,6 +277,7 @@ export interface WebsiteHomeContent {
   stories: WebsiteHomeStory[];
   about: WebsiteHomeAbout;
   contact: WebsiteHomeContact;
+  packages: WebsiteHomePackages;
 }
 
 export type PortfolioPublishStatus = "Published" | "Draft";

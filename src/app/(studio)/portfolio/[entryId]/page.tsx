@@ -1,5 +1,6 @@
 "use client";
 
+import AddRoundedIcon from "@mui/icons-material/AddRounded";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import PhotoLibraryRoundedIcon from "@mui/icons-material/PhotoLibraryRounded";
 import Box from "@mui/material/Box";
@@ -10,17 +11,37 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useState } from "react";
 import { AnimatedPage } from "@/components/common/AnimatedPage";
+import { FormDialog } from "@/components/common/FormDialog";
 import { PageHeader } from "@/components/common/PageHeader";
+import { RowActions } from "@/components/common/RowActions";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
+import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { getPortfolioSectionFields } from "@/data/forms";
+import { PORTFOLIO_SECTION_TYPES } from "@/data/portfolio";
+import { apiUrl } from "@/lib/api";
 import { formatDate } from "@/lib/format";
+import type { PortfolioSection, PortfolioSectionType } from "@/types";
+
+const sectionFields = getPortfolioSectionFields(PORTFOLIO_SECTION_TYPES);
+
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
 
 export default function PortfolioEntryDetailPage() {
   const params = useParams<{ entryId: string }>();
   const entryId = Number(params.entryId);
-  const { entries } = usePortfolio();
+  const { notify } = useFeedback();
+  const { entries, addSection, updateSection, deleteSection } = usePortfolio();
   const entry = entries.find((item) => item.id === entryId);
+  const [formOpen, setFormOpen] = useState(false);
+  const [selected, setSelected] = useState<PortfolioSection | null>(null);
 
   if (!entry) {
     return (
@@ -34,6 +55,32 @@ export default function PortfolioEntryDetailPage() {
       </AnimatedPage>
     );
   }
+
+  const sections = entry.sections.slice().sort((a, b) => a.display_order - b.display_order);
+
+  const openAdd = () => {
+    setSelected(null);
+    setFormOpen(true);
+  };
+
+  const removeSection = async (section: PortfolioSection) => {
+    const uploadUrls = [section.cover, ...section.photos.map((photo) => photo.url)].filter((url) =>
+      url?.includes("/uploads/"),
+    );
+    if (uploadUrls.length) {
+      try {
+        await fetch(apiUrl("/upload"), {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ urls: uploadUrls }),
+        });
+      } catch {
+        // Still remove the section even if disk cleanup fails.
+      }
+    }
+    deleteSection(entry.id, section.id);
+    notify(`${section.name} deleted.`);
+  };
 
   return (
     <AnimatedPage>
@@ -84,63 +131,120 @@ export default function PortfolioEntryDetailPage() {
         </Stack>
       </SurfaceCard>
 
-      <Typography sx={{ fontWeight: 800, mb: 1.5 }}>Albums / Sections</Typography>
+      <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mb: 1.5 }}>
+        <Typography sx={{ fontWeight: 800 }}>Albums / Sections</Typography>
+        <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openAdd}>
+          Add album / section
+        </Button>
+      </Stack>
+
       <Grid container spacing={2}>
-        {entry.sections
-          .slice()
-          .sort((a, b) => a.display_order - b.display_order)
-          .map((section) => (
-            <Grid key={section.id} size={{ xs: 12, sm: 6, md: 4 }}>
-              <SurfaceCard sx={{ p: 1.25, height: "100%" }}>
-                <Box
+        {sections.map((section) => (
+          <Grid key={section.id} size={{ xs: 12, sm: 6, md: 4 }}>
+            <SurfaceCard sx={{ p: 1.25, height: "100%" }}>
+              <Box
+                component={Link}
+                href={`/portfolio/${entry.id}/photos/${section.id}`}
+                sx={{
+                  display: "block",
+                  height: 150,
+                  borderRadius: 2,
+                  mb: 1.25,
+                  overflow: "hidden",
+                  bgcolor: "#E5E7EB",
+                  backgroundImage: `url(${section.cover || section.photos[0]?.url || ""})`,
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                }}
+              />
+              <Stack spacing={0.75} sx={{ px: 0.4, pb: 0.4 }}>
+                <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 1 }}>
+                  <Typography sx={{ fontWeight: 800 }}>{section.name}</Typography>
+                  <RowActions
+                    onEdit={() => {
+                      setSelected(section);
+                      setFormOpen(true);
+                    }}
+                    deleteLabel={section.name}
+                    onDelete={() => void removeSection(section)}
+                  />
+                </Stack>
+                <Typography variant="body2" color="text.secondary" noWrap>
+                  {section.description}
+                </Typography>
+                <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
+                  <Chip size="small" label={section.section_type} />
+                  <Chip size="small" icon={<PhotoLibraryRoundedIcon />} label={`${section.photos.length} photos`} />
+                </Stack>
+                <Button
                   component={Link}
                   href={`/portfolio/${entry.id}/photos/${section.id}`}
-                  sx={{
-                    display: "block",
-                    height: 150,
-                    borderRadius: 2,
-                    mb: 1.25,
-                    overflow: "hidden",
-                    bgcolor: "#E5E7EB",
-                    backgroundImage: `url(${section.cover})`,
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
-                  }}
-                />
-                <Stack spacing={0.75} sx={{ px: 0.4, pb: 0.4 }}>
-                  <Typography sx={{ fontWeight: 800 }}>{section.name}</Typography>
-                  <Typography variant="body2" color="text.secondary" noWrap>
-                    {section.description}
-                  </Typography>
-                  <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap" }}>
-                    <Chip size="small" label={section.section_type} />
-                    <Chip
-                      size="small"
-                      icon={<PhotoLibraryRoundedIcon />}
-                      label={`${section.photos.length} photos`}
-                    />
-                  </Stack>
-                  <Button
-                    component={Link}
-                    href={`/portfolio/${entry.id}/photos/${section.id}`}
-                    size="small"
-                    variant="contained"
-                    sx={{ alignSelf: "flex-start", mt: 0.5 }}
-                  >
-                    Upload / manage photos
-                  </Button>
-                </Stack>
-              </SurfaceCard>
-            </Grid>
-          ))}
+                  size="small"
+                  variant="contained"
+                  sx={{ alignSelf: "flex-start", mt: 0.5 }}
+                >
+                  Upload / manage photos
+                </Button>
+              </Stack>
+            </SurfaceCard>
+          </Grid>
+        ))}
       </Grid>
 
-      {!entry.sections.length ? (
+      {!sections.length ? (
         <SurfaceCard sx={{ p: 4, mt: 1, textAlign: "center" }}>
           <Typography sx={{ fontWeight: 700 }}>No sections yet</Typography>
-          <Typography color="text.secondary">Add section data from the dummy seed or create a new entry story.</Typography>
+          <Typography color="text.secondary" sx={{ mb: 2 }}>
+            Create an album such as Haldi, Wedding Ceremony, or Couple Photos, then upload its photos.
+          </Typography>
+          <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openAdd}>
+            Add album / section
+          </Button>
         </SurfaceCard>
       ) : null}
+
+      <FormDialog
+        open={formOpen}
+        title={selected ? "Edit album / section" : "Add album / section"}
+        fields={sectionFields}
+        initialValues={
+          selected
+            ? selected
+            : {
+                section_type: PORTFOLIO_SECTION_TYPES[0],
+                display_order: sections.length + 1,
+                cover: "",
+                description: "",
+              }
+        }
+        submitLabel={selected ? "Update section" : "Add section"}
+        onClose={() => setFormOpen(false)}
+        onSubmit={(values) => {
+          const name = values.name.trim();
+          if (!name) {
+            notify("Section name is required.");
+            return;
+          }
+          const baseSlug = slugify(name) || "section";
+          const slugTaken = sections.some((section) => section.slug === baseSlug && section.id !== selected?.id);
+          const patch = {
+            name,
+            slug: slugTaken ? `${baseSlug}-${Date.now().toString(36)}` : baseSlug,
+            section_type: values.section_type as PortfolioSectionType,
+            display_order: Number(values.display_order) || sections.length + 1,
+            cover: values.cover.trim(),
+            description: values.description.trim(),
+          };
+          if (selected) {
+            updateSection(entry.id, selected.id, patch);
+            notify("Section updated.");
+          } else {
+            addSection(entry.id, (id) => ({ id, entry_id: entry.id, photos: [], ...patch }));
+            notify("Section added. Open it to upload photos.");
+          }
+          setFormOpen(false);
+        }}
+      />
     </AnimatedPage>
   );
 }

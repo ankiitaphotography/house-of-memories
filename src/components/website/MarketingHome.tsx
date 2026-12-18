@@ -10,7 +10,6 @@ import FavoriteBorderRoundedIcon from "@mui/icons-material/FavoriteBorderRounded
 import GroupsRoundedIcon from "@mui/icons-material/GroupsRounded";
 import MicRoundedIcon from "@mui/icons-material/MicRounded";
 import ParkRoundedIcon from "@mui/icons-material/ParkRounded";
-import PlayCircleOutlineRoundedIcon from "@mui/icons-material/PlayCircleOutlineRounded";
 import SpaRoundedIcon from "@mui/icons-material/SpaRounded";
 import StarRoundedIcon from "@mui/icons-material/StarRounded";
 import ToysRoundedIcon from "@mui/icons-material/ToysRounded";
@@ -21,19 +20,19 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { useCategories } from "@/components/providers/CategoriesProvider";
+import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { useWebsiteContent } from "@/components/providers/WebsiteContentProvider";
+import { formatINR } from "@/lib/format";
 import { Reveal } from "@/components/website/Reveal";
+import { ServiceMediaCard } from "@/components/website/ServiceMediaCard";
+import { WatermarkedImage } from "@/components/website/WatermarkedMedia";
 import { WebsiteFooter } from "@/components/website/WebsiteFooter";
 import { WebsiteHeader } from "@/components/website/WebsiteHeader";
-import {
-  websitePackages,
-  websiteReviews,
-  websiteSpecialties,
-  websiteStats,
-} from "@/data/website";
+import { websiteReviews, websiteSpecialties, websiteStats } from "@/data/website";
 
 const cream = "#F6F1E8";
 const ink = "#141414";
@@ -56,11 +55,10 @@ const specialtyIcons: Record<string, typeof FavoriteBorderRoundedIcon> = {
 
 function Photo({ src, alt, sx }: { src: string; alt: string; sx?: object }) {
   return (
-    <Box
-      component="img"
+    <WatermarkedImage
       src={src}
       alt={alt}
-      sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block", bgcolor: "#D9D1C4", ...sx }}
+      sx={{ width: "100%", height: "100%", bgcolor: "#D9D1C4", ...sx }}
     />
   );
 }
@@ -73,7 +71,22 @@ export function MarketingHome() {
   const websiteStories = home.stories;
   const websiteAbout = home.about;
   const websiteContact = home.contact;
+  const websitePackagesSection = home.packages;
+  const { tiers } = usePackageOfferings();
+  const { categories } = useCategories();
   const [form, setForm] = useState({ name: "", email: "", phone: "", event: "Wedding", message: "" });
+
+  const homePackageCards = useMemo(() => {
+    return websitePackagesSection.highlights
+      .map((highlight) => {
+        const tier = tiers.find((row) => row.id === highlight.tier_id && row.active);
+        if (!tier) return null;
+        const event = categories.find((row) => row.id === tier.event_id && row.active);
+        const href = event ? `/packages/${event.slug}` : "/packages";
+        return { tier, event, href };
+      })
+      .filter((row): row is NonNullable<typeof row> => row != null);
+  }, [categories, tiers, websitePackagesSection.highlights]);
 
   const sendEnquiry = (event: React.FormEvent) => {
     event.preventDefault();
@@ -203,27 +216,7 @@ export function MarketingHome() {
           {websiteServices.map((item, index) => (
             <Grid key={item.title} size={{ xs: 12, sm: 6, md: 4 }} sx={{ minWidth: 0 }}>
               <Reveal delay={index * 0.06}>
-              <Box
-                sx={{
-                  position: "relative",
-                  height: { xs: 220, md: 240 },
-                  borderRadius: 1,
-                  overflow: "hidden",
-                  transition: "transform 280ms ease",
-                  "&:hover": { transform: "translateY(-4px)" },
-                }}
-              >
-                <Photo src={item.image} alt={item.title} />
-                {item.video ? (
-                  <PlayCircleOutlineRoundedIcon sx={{ position: "absolute", top: 12, right: 12, color: "#fff", fontSize: 32 }} />
-                ) : null}
-                <Box sx={{ position: "absolute", inset: "auto 0 0", p: 2, background: "linear-gradient(transparent, rgba(0,0,0,0.7))", color: "#fff" }}>
-                  <Typography sx={{ fontWeight: 800 }}>{item.title}</Typography>
-                  <Typography variant="body2" sx={{ opacity: 0.86 }}>
-                    {item.copy}
-                  </Typography>
-                </Box>
-              </Box>
+                <ServiceMediaCard item={item} />
               </Reveal>
             </Grid>
           ))}
@@ -331,30 +324,54 @@ export function MarketingHome() {
       <Box id="packages" sx={{ bgcolor: "#EFE8DA", py: { xs: 6, md: 8 } }}>
         <Box sx={{ maxWidth: 1200, mx: "auto", px: { xs: 2, md: 3 } }}>
           <Typography align="center" sx={{ fontFamily: serif, fontSize: { xs: 28, sm: 34, md: 42 }, mb: 1.5 }}>
-            Packages
+            {websitePackagesSection.title}
           </Typography>
           <Typography align="center" color="text.secondary" sx={{ mb: 4 }}>
-            Explore full event packages, comparisons, and add-ons.
+            {websitePackagesSection.subtitle}
           </Typography>
           <Grid container spacing={2}>
-            {websitePackages.map((item, index) => (
-              <Grid key={item.name} size={{ xs: 12, md: 4 }}>
+            {homePackageCards.map(({ tier, event, href }, index) => (
+              <Grid key={tier.id} size={{ xs: 12, md: 4 }}>
                 <Reveal delay={index * 0.08}>
-                <Box sx={{ bgcolor: cream, p: 3, height: "100%", borderRadius: 1, transition: "transform 280ms ease", "&:hover": { transform: "translateY(-4px)" } }}>
-                  <Typography sx={{ fontFamily: serif, fontSize: 26 }}>{item.name}</Typography>
-                  <Typography sx={{ fontWeight: 800, my: 1 }}>{item.price}</Typography>
+                <Box
+                  component={Link}
+                  href={href}
+                  sx={{
+                    display: "block",
+                    color: "inherit",
+                    textDecoration: "none",
+                    bgcolor: cream,
+                    p: 3,
+                    height: "100%",
+                    borderRadius: 1,
+                    transition: "transform 280ms ease",
+                    "&:hover": { transform: "translateY(-4px)" },
+                  }}
+                >
+                  <Typography sx={{ fontFamily: serif, fontSize: 26 }}>{tier.name}</Typography>
+                  {event ? (
+                    <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
+                      {event.name}
+                    </Typography>
+                  ) : null}
+                  <Typography sx={{ fontWeight: 800, my: 1 }}>{formatINR(tier.price)}</Typography>
                   <Typography color="text.secondary" sx={{ mb: 1 }}>
-                    {item.detail}
+                    {tier.subtitle}
                   </Typography>
-                  <Typography variant="caption">{item.days}</Typography>
+                  <Typography variant="caption">{tier.duration}</Typography>
                 </Box>
                 </Reveal>
               </Grid>
             ))}
           </Grid>
           <Stack sx={{ alignItems: "center", mt: 3 }}>
-            <Button component={Link} href="/packages" variant="contained" sx={{ bgcolor: ink, "&:hover": { bgcolor: "#000" } }}>
-              Explore all packages
+            <Button
+              component={Link}
+              href={websitePackagesSection.cta_url || "/packages"}
+              variant="contained"
+              sx={{ bgcolor: ink, "&:hover": { bgcolor: "#000" } }}
+            >
+              {websitePackagesSection.cta_label}
             </Button>
           </Stack>
         </Box>

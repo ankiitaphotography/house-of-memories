@@ -3,6 +3,7 @@ import { mkdir, unlink, writeFile } from "fs/promises";
 import path from "path";
 import { NextResponse } from "next/server";
 import { getUploadsDir, resolveUploadFilePath } from "@/lib/uploads";
+import { watermarkImageBuffer } from "@/lib/watermarkImage";
 
 export const runtime = "nodejs";
 
@@ -32,7 +33,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Image must be under 20 MB." }, { status: 400 });
     }
 
-    const bytes = Buffer.from(await file.arrayBuffer());
+    const raw = Buffer.from(await file.arrayBuffer());
+    const bytes = await watermarkImageBuffer(raw, file.type);
     const filename = `${Date.now()}-${randomUUID().slice(0, 8)}${extensionFor(file.type, file.name)}`;
     const uploadDir = getUploadsDir();
     await mkdir(uploadDir, { recursive: true });

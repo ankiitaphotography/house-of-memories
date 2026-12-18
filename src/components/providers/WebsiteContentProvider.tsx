@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { websiteHomeContent as seed } from "@/data/website";
 import { useDbDocument } from "@/hooks/useDbCollection";
-import type { WebsiteHomeAbout, WebsiteHomeContent } from "@/types";
+import type { WebsiteHomeAbout, WebsiteHomeContent, WebsiteHomePackages } from "@/types";
 
 interface WebsiteContentContextValue {
   home: WebsiteHomeContent;
@@ -29,15 +29,29 @@ function normalizeAbout(about: Partial<WebsiteHomeAbout> | undefined): WebsiteHo
   };
 }
 
+function normalizePackages(section: Partial<WebsiteHomePackages> | undefined): WebsiteHomePackages {
+  return {
+    ...seed.packages,
+    ...section,
+    highlights: section?.highlights?.length ? section.highlights : seed.packages.highlights,
+  };
+}
+
 function normalizeHome(data: WebsiteHomeContent): WebsiteHomeContent {
   return {
     ...seed,
     ...data,
     hero: { ...seed.hero, ...data.hero },
-    services: data.services?.length ? data.services : seed.services,
+    services: data.services?.length
+      ? data.services.map((service) => ({
+          ...service,
+          video_url: service.video_url ?? "",
+        }))
+      : seed.services,
     stories: data.stories?.length ? data.stories : seed.stories,
     about: normalizeAbout(data.about),
     contact: { ...seed.contact, ...data.contact },
+    packages: normalizePackages(data.packages),
   };
 }
 

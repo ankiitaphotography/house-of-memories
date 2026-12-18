@@ -92,18 +92,44 @@ export async function ensureStoreTable() {
   }
 }
 
-async function replaceTable(table: string, rows: Record<string, unknown>[], columns: string[]) {
-  await execute(`DELETE FROM ${table}`);
-  if (!rows.length) return;
+const tableLocks = new Map<string, Promise<void>>();
 
-  const placeholders = `(${columns.map(() => "?").join(", ")})`;
-  const sql = `INSERT INTO ${table} (${columns.join(", ")}) VALUES ${placeholders}`;
-  for (const row of rows) {
-    await execute(
-      sql,
-      columns.map((column) => row[column]),
-    );
+/** Runs table rewrites one at a time so overlapping saves can't interleave DELETE/INSERT. */
+async function withTableLock(table: string, task: () => Promise<void>) {
+  const previous = tableLocks.get(table) ?? Promise.resolve();
+  const current = previous.catch(() => undefined).then(task);
+  tableLocks.set(table, current);
+  try {
+    await current;
+  } finally {
+    if (tableLocks.get(table) === current) tableLocks.delete(table);
   }
+}
+
+async function replaceTable(table: string, rows: Record<string, unknown>[], columns: string[]) {
+  await withTableLock(table, async () => {
+    const connection = await (await getPool()).getConnection();
+    try {
+      await connection.beginTransaction();
+      await connection.execute(`DELETE FROM ${table}`);
+      if (rows.length) {
+        const placeholders = `(${columns.map(() => "?").join(", ")})`;
+        const sql = `INSERT INTO ${table} (${columns.join(", ")}) VALUES ${placeholders}`;
+        for (const row of rows) {
+          await connection.execute(
+            sql,
+            columns.map((column) => row[column] ?? null) as never,
+          );
+        }
+      }
+      await connection.commit();
+    } catch (error) {
+      await connection.rollback().catch(() => undefined);
+      throw error;
+    } finally {
+      connection.release();
+    }
+  });
 }
 
 async function getClients(): Promise<Client[]> {

@@ -14,9 +14,11 @@ import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { FormDialog } from "@/components/common/FormDialog";
 import { ImageUploadField } from "@/components/common/ImageUploadField";
 import { PageHeader } from "@/components/common/PageHeader";
+import { ReorderGrid } from "@/components/common/ReorderGrid";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { useCategories } from "@/components/providers/CategoriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { HomePackagesSectionEditor } from "@/components/studio/HomePackagesSectionEditor";
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { useWebsiteContent } from "@/components/providers/WebsiteContentProvider";
 import { packageMetaFields } from "@/data/forms";
@@ -288,6 +290,14 @@ export default function WebsiteMediaPage() {
           </Box>
 
           <Box>
+            <Typography sx={{ fontWeight: 800, mb: 1.5 }}>Home packages section</Typography>
+            <HomePackagesSectionEditor
+              value={draft.packages}
+              onChange={(packages) => setDraft((prev) => ({ ...prev, packages }))}
+            />
+          </Box>
+
+          <Box>
             <Typography sx={{ fontWeight: 800, mb: 1.5 }}>Contact banner</Typography>
             <Grid container spacing={2}>
               <Grid size={{ xs: 12, md: 6 }}>
@@ -304,68 +314,83 @@ export default function WebsiteMediaPage() {
 
           <Box>
             <Typography sx={{ fontWeight: 800, mb: 1.5 }}>Services section images</Typography>
-            <Grid container spacing={2}>
-              {draft.services.map((item, index) => (
-                <Grid key={`${item.title}-${index}`} size={{ xs: 12, sm: 6, md: 4 }}>
-                  <SurfaceCard sx={{ p: 1.5, height: "100%" }}>
-                    <Stack spacing={1.25}>
-                      <ImageUploadField
-                        label="Image"
-                        value={item.image}
-                        onChange={(image) => updateService(index, { image })}
-                      />
-                      <TextField
-                        label="Title"
-                        size="small"
-                        fullWidth
-                        value={item.title}
-                        onChange={(event) => updateService(index, { title: event.target.value })}
-                      />
-                      <TextField
-                        label="Short description"
-                        size="small"
-                        fullWidth
-                        value={item.copy}
-                        onChange={(event) => updateService(index, { copy: event.target.value })}
-                      />
-                    </Stack>
-                  </SurfaceCard>
-                </Grid>
-              ))}
-            </Grid>
+            <ReorderGrid
+              items={draft.services}
+              hint="Drag the ⋮⋮ handle to change the order on the public home page. Click Save home media when you are done."
+              getKey={(item, index) => `service-${index}-${item.title}`}
+              onReorder={(services) => setDraft((prev) => ({ ...prev, services }))}
+              renderItem={(item, index) => (
+                <SurfaceCard sx={{ p: 1.5, height: "100%" }}>
+                  <Stack spacing={1.25}>
+                    <ImageUploadField
+                      label="Image"
+                      value={item.image}
+                      onChange={(image) => updateService(index, { image })}
+                    />
+                    <TextField
+                      label="Title"
+                      size="small"
+                      fullWidth
+                      value={item.title}
+                      onChange={(event) => updateService(index, { title: event.target.value })}
+                    />
+                    <TextField
+                      label="Short description"
+                      size="small"
+                      fullWidth
+                      value={item.copy}
+                      onChange={(event) => updateService(index, { copy: event.target.value })}
+                    />
+                    <TextField
+                      label="Video link (optional)"
+                      size="small"
+                      fullWidth
+                      multiline
+                      minRows={2}
+                      value={item.video_url ?? ""}
+                      onChange={(event) => updateService(index, { video_url: event.target.value })}
+                      helperText="YouTube or Instagram URL, or paste an embed iframe. Upload image above as the thumbnail; without a link, only the image shows."
+                      placeholder="https://www.youtube.com/watch?v=… or Instagram reel link"
+                    />
+                  </Stack>
+                </SurfaceCard>
+              )}
+            />
           </Box>
 
           <Box>
             <Typography sx={{ fontWeight: 800, mb: 1.5 }}>Featured stories images</Typography>
-            <Grid container spacing={2}>
-              {draft.stories.map((item, index) => (
-                <Grid key={`${item.title}-${index}`} size={{ xs: 12, sm: 6, md: 4 }}>
-                  <SurfaceCard sx={{ p: 1.5, height: "100%" }}>
-                    <Stack spacing={1.25}>
-                      <ImageUploadField
-                        label="Image"
-                        value={item.image}
-                        onChange={(image) => updateStory(index, { image })}
-                      />
-                      <TextField
-                        label="Title"
-                        size="small"
-                        fullWidth
-                        value={item.title}
-                        onChange={(event) => updateStory(index, { title: event.target.value })}
-                      />
-                      <TextField
-                        label="Short description"
-                        size="small"
-                        fullWidth
-                        value={item.copy}
-                        onChange={(event) => updateStory(index, { copy: event.target.value })}
-                      />
-                    </Stack>
-                  </SurfaceCard>
-                </Grid>
-              ))}
-            </Grid>
+            <ReorderGrid
+              items={draft.stories}
+              hint="Drag the ⋮⋮ handle to reorder featured stories on the home page."
+              getKey={(item, index) => `story-${index}-${item.title}`}
+              onReorder={(stories) => setDraft((prev) => ({ ...prev, stories }))}
+              renderItem={(item, index) => (
+                <SurfaceCard sx={{ p: 1.5, height: "100%" }}>
+                  <Stack spacing={1.25}>
+                    <ImageUploadField
+                      label="Image"
+                      value={item.image}
+                      onChange={(image) => updateStory(index, { image })}
+                    />
+                    <TextField
+                      label="Title"
+                      size="small"
+                      fullWidth
+                      value={item.title}
+                      onChange={(event) => updateStory(index, { title: event.target.value })}
+                    />
+                    <TextField
+                      label="Short description"
+                      size="small"
+                      fullWidth
+                      value={item.copy}
+                      onChange={(event) => updateStory(index, { copy: event.target.value })}
+                    />
+                  </Stack>
+                </SurfaceCard>
+              )}
+            />
           </Box>
 
           <Stack direction="row" sx={{ justifyContent: "flex-end" }}>

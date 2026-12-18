@@ -27,6 +27,8 @@ export async function GET(_request: Request, context: RouteContext) {
           "Content-Type": contentTypeForFilename(filename),
           "Content-Length": String(info.size),
           "Cache-Control": "public, max-age=31536000, immutable",
+          "Content-Disposition": "inline",
+          "X-Content-Type-Options": "nosniff",
         },
       });
     } catch {

@@ -10,6 +10,7 @@ import { useMemo } from "react";
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { Reveal } from "@/components/website/Reveal";
 import { PackageIcon } from "@/components/website/packages/packageIcons";
+import { WatermarkedCover } from "@/components/website/WatermarkedMedia";
 import { WebsiteChrome, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 export default function PackagesHomePage() {
@@ -22,15 +23,7 @@ export default function PackagesHomePage() {
   return (
     <WebsiteChrome>
       <Box sx={{ position: "relative", minHeight: { xs: 360, md: 460 }, color: "#fff", display: "flex", alignItems: "flex-end" }}>
-        <Box
-          sx={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage: `url(${meta.hero_image})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        />
+        <WatermarkedCover src={meta.hero_image} sx={{ position: "absolute", inset: 0 }} />
         <Box sx={{ position: "absolute", inset: 0, background: "linear-gradient(transparent 20%, rgba(0,0,0,0.72))" }} />
         <Box sx={{ position: "relative", maxWidth: 1100, mx: "auto", width: "100%", px: { xs: 2, md: 3 }, pb: { xs: 5, md: 7 } }}>
           <Typography sx={{ letterSpacing: "0.18em", textTransform: "uppercase", fontSize: 12, opacity: 0.8, mb: 1 }}>
@@ -71,16 +64,10 @@ export default function PackagesHomePage() {
                     "&:hover .hom-pkg-cover": { transform: "scale(1.04)" },
                   }}
                 >
-                  <Box
+                  <WatermarkedCover
                     className="hom-pkg-cover"
-                    sx={{
-                      position: "absolute",
-                      inset: 0,
-                      backgroundImage: `url(${event.cover})`,
-                      backgroundSize: "cover",
-                      backgroundPosition: "center",
-                      transition: "transform 420ms ease",
-                    }}
+                    src={event.cover}
+                    sx={{ position: "absolute", inset: 0, transition: "transform 420ms ease" }}
                   />
                   <Box sx={{ position: "absolute", inset: 0, background: "linear-gradient(transparent 30%, rgba(0,0,0,0.78))" }} />
                   <Stack sx={{ position: "absolute", inset: "auto 0 0", p: 2 }} spacing={0.75}>

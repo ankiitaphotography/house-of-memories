@@ -15,6 +15,7 @@ import { PageHeader } from "@/components/common/PageHeader";
 import { RowActions } from "@/components/common/RowActions";
 import { SearchField } from "@/components/common/SearchField";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
+import { WebsiteActiveSwitch } from "@/components/common/WebsiteActiveSwitch";
 import { useAssignments } from "@/components/providers/AssignmentsProvider";
 import { useBookings } from "@/components/providers/BookingsProvider";
 import { useCategories, type GlobalCategory } from "@/components/providers/CategoriesProvider";
@@ -32,7 +33,7 @@ function slugify(value: string) {
 
 export default function CategoriesPage() {
   const { notify } = useFeedback();
-  const { categories, refresh, addCategory, updateCategory, deleteCategory } = useCategories();
+  const { categories, refresh, addCategory, updateCategory, setCategoryActive, deleteCategory } = useCategories();
   const { tiers } = usePackageOfferings();
   const { replaceRows: replaceBookings } = useBookings();
   const { replaceRows: replaceEnquiries } = useEnquiries();
@@ -120,19 +121,14 @@ export default function CategoriesPage() {
                     backgroundPosition: "center",
                   }}
                 />
-                <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1, px: 0.4 }}>
-                  <Box sx={{ minWidth: 0 }}>
+                <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 1, px: 0.4 }}>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Typography sx={{ fontWeight: 800 }}>{category.name}</Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.35 }}>
                       {category.description}
                     </Typography>
                     <Stack direction="row" spacing={0.75} useFlexGap sx={{ mt: 1.1, flexWrap: "wrap" }}>
                       <Chip size="small" label={`${packageCount} packages`} />
-                      <Chip
-                        size="small"
-                        label={category.active ? "Active" : "Inactive"}
-                        color={category.active ? "success" : "default"}
-                      />
                       <Chip size="small" label={`Order ${category.display_order}`} />
                     </Stack>
                     <Stack direction="row" spacing={1} sx={{ mt: 1.2 }}>
@@ -141,18 +137,31 @@ export default function CategoriesPage() {
                       </Button>
                     </Stack>
                   </Box>
-                  <RowActions
-                    onEdit={() => {
-                      setSelected(category);
-                      setFormOpen(true);
-                    }}
-                    deleteLabel={category.name}
-                    onDelete={() => {
-                      const removed = deleteCategory(category.id);
-                      if (removed) removeEventTypeEverywhere(removed.name);
-                      notify("Category removed from website packages and portfolio.");
-                    }}
-                  />
+                  <Stack spacing={0.5} alignItems="flex-end">
+                    <WebsiteActiveSwitch
+                      active={category.active}
+                      onChange={(active) => {
+                        setCategoryActive(category.id, active);
+                        notify(
+                          active
+                            ? `${category.name} is active on the website.`
+                            : `${category.name} is hidden from the packages list.`,
+                        );
+                      }}
+                    />
+                    <RowActions
+                      onEdit={() => {
+                        setSelected(category);
+                        setFormOpen(true);
+                      }}
+                      deleteLabel={category.name}
+                      onDelete={() => {
+                        const removed = deleteCategory(category.id);
+                        if (removed) removeEventTypeEverywhere(removed.name);
+                        notify("Category removed from website packages and portfolio.");
+                      }}
+                    />
+                  </Stack>
                 </Stack>
               </SurfaceCard>
             </Grid>

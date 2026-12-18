@@ -19,6 +19,9 @@ export function WebsiteChrome({ children }: { children: React.ReactNode }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         sx={{ flex: 1 }}
+        onDragStart={(event) => {
+          if ((event.target as HTMLElement).tagName === "IMG") event.preventDefault();
+        }}
       >
         {children}
       </Box>

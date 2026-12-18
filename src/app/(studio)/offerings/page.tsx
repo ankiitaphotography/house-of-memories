@@ -12,13 +12,14 @@ import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SearchField } from "@/components/common/SearchField";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
+import { WebsiteActiveSwitch } from "@/components/common/WebsiteActiveSwitch";
 import { useCategories } from "@/components/providers/CategoriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 
 export default function OfferingsEventsPage() {
   const { notify } = useFeedback();
-  const { categories, refresh } = useCategories();
+  const { categories, refresh, setCategoryActive } = useCategories();
   const { tiers } = usePackageOfferings();
   const [query, setQuery] = useState("");
 
@@ -73,25 +74,31 @@ export default function OfferingsEventsPage() {
                     backgroundPosition: "center",
                   }}
                 />
-                <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1, px: 0.4 }}>
-                  <Box sx={{ minWidth: 0 }}>
+                <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 1, px: 0.4 }}>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Typography sx={{ fontWeight: 800 }}>{event.name}</Typography>
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 0.35 }}>
                       {event.description}
                     </Typography>
                     <Stack direction="row" spacing={0.75} useFlexGap sx={{ mt: 1.1, flexWrap: "wrap" }}>
                       <Chip size="small" label={`${count} packages`} />
-                      <Chip
-                        size="small"
-                        label={event.active ? "Active" : "Inactive"}
-                        color={event.active ? "success" : "default"}
-                      />
                       <Chip size="small" label={`Order ${event.display_order}`} />
                     </Stack>
                     <Button component={Link} href={`/offerings/${event.id}`} size="small" sx={{ mt: 1.2, px: 0 }}>
                       Manage packages →
                     </Button>
                   </Box>
+                  <WebsiteActiveSwitch
+                    active={event.active}
+                    onChange={(active) => {
+                      setCategoryActive(event.id, active);
+                      notify(
+                        active
+                          ? `${event.name} is active on the website.`
+                          : `${event.name} is hidden from the packages list.`,
+                      );
+                    }}
+                  />
                 </Stack>
               </SurfaceCard>
             </Grid>

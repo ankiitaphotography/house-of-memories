@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { SectionHeading } from "@/components/website/portfolio/PhotoLightbox";
+import { WatermarkedCover } from "@/components/website/WatermarkedMedia";
 import { WebsiteChrome, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 export default function StoriesHomePage() {
@@ -42,16 +43,10 @@ export default function StoriesHomePage() {
                     "&:hover .hom-cta": { letterSpacing: "0.14em" },
                   }}
                 >
-                  <Box
+                  <WatermarkedCover
                     className="hom-cover"
-                    sx={{
-                      position: "absolute",
-                      inset: 0,
-                      backgroundImage: `url(${category.cover})`,
-                      backgroundSize: "cover",
-                      backgroundPosition: "center",
-                      transition: "transform 420ms ease",
-                    }}
+                    src={category.cover}
+                    sx={{ position: "absolute", inset: 0, transition: "transform 420ms ease" }}
                   />
                   <Box sx={{ position: "absolute", inset: 0, background: "linear-gradient(transparent 35%, rgba(0,0,0,0.78))" }} />
                   <Box sx={{ position: "absolute", inset: "auto 0 0", p: 2.25 }}>

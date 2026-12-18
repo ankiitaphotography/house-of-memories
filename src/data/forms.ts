@@ -223,6 +223,16 @@ export function getPortfolioFields(categoryNames: string[]): FormField[] {
   ];
 }
 
+export function getPortfolioSectionFields(sectionTypes: readonly string[]): FormField[] {
+  return [
+    { name: "name", label: "Album / section name", required: true },
+    { name: "section_type", label: "Section type", type: "select", options: [...sectionTypes], required: true },
+    { name: "display_order", label: "Display order", type: "number", required: true },
+    { name: "cover", label: "Cover image", type: "image" },
+    { name: "description", label: "Description", type: "textarea" },
+  ];
+}
+
 export const portfolioCategoryFields: FormField[] = [
   { name: "name", label: "Category name", required: true },
   { name: "description", label: "Description", type: "textarea", required: true },
@@ -278,6 +288,12 @@ export const packageTierFields: FormField[] = [
   { name: "price", label: "Price", type: "number", required: true },
   { name: "duration", label: "Duration", required: true },
   { name: "features", label: "Features (one per line)", type: "textarea", required: true },
+  {
+    name: "included",
+    label: "What's included (one per line: Label | Value)",
+    type: "textarea",
+    helperText: "Shown under \"View what's included\". Example: Team | 1 Photographer + 1 Videographer",
+  },
   { name: "popular", label: "Most popular", type: "select", options: ["Yes", "No"], required: true },
   { name: "display_order", label: "Display order", type: "number", required: true },
   { name: "active", label: "Status", type: "select", options: ACTIVE_STATUSES, required: true },

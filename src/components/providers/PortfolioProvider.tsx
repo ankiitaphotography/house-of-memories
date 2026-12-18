@@ -15,7 +15,9 @@ interface PortfolioContextValue {
   deleteEntry: (id: number) => void;
   deleteEntriesByCategoryId: (categoryId: number) => void;
   renameCategoryLabel: (categoryId: number, name: string) => void;
+  addSection: (entryId: number, factory: (id: number) => PortfolioSection) => void;
   updateSection: (entryId: number, sectionId: number, patch: Partial<PortfolioSection>) => void;
+  deleteSection: (entryId: number, sectionId: number) => void;
   setSectionPhotos: (entryId: number, sectionId: number, photos: PortfolioPhoto[]) => void;
   addCategory: (factory: (id: number) => PortfolioCategory) => void;
   updateCategory: (id: number, patch: Partial<PortfolioCategory>) => void;
@@ -89,6 +91,37 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     [replaceEntries],
   );
 
+  const addSection = useCallback(
+    (entryId: number, factory: (id: number) => PortfolioSection) => {
+      replaceEntries((prev) => {
+        // Section ids are unique across all entries so photo URLs stay unambiguous.
+        const id = Math.max(0, ...prev.flatMap((entry) => entry.sections.map((section) => section.id))) + 1;
+        return prev.map((entry) =>
+          entry.id === entryId
+            ? {
+                ...entry,
+                sections: [...entry.sections, factory(id)].sort((a, b) => a.display_order - b.display_order),
+              }
+            : entry,
+        );
+      });
+    },
+    [replaceEntries],
+  );
+
+  const deleteSection = useCallback(
+    (entryId: number, sectionId: number) => {
+      replaceEntries((prev) =>
+        prev.map((entry) =>
+          entry.id === entryId
+            ? { ...entry, sections: entry.sections.filter((section) => section.id !== sectionId) }
+            : entry,
+        ),
+      );
+    },
+    [replaceEntries],
+  );
+
   const updateSection = useCallback(
     (entryId: number, sectionId: number, patch: Partial<PortfolioSection>) => {
       replaceEntries((prev) =>
@@ -134,13 +167,17 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       deleteEntry,
       deleteEntriesByCategoryId,
       renameCategoryLabel,
+      addSection,
       updateSection,
+      deleteSection,
       setSectionPhotos,
       addCategory,
       updateCategory,
       deleteCategory,
     }),
     [
+      addSection,
+      deleteSection,
       categories,
       entries,
       categoriesReady,

@@ -28,6 +28,7 @@ interface CategoriesContextValue {
   refresh: () => Promise<void>;
   addCategory: (input: CategoryInput) => GlobalCategory;
   updateCategory: (id: number, input: CategoryInput) => { previousName: string; nextName: string } | null;
+  setCategoryActive: (id: number, active: boolean) => void;
   deleteCategory: (id: number) => { name: string; slug: string } | null;
   findPortfolioCategory: (category: Pick<GlobalCategory, "name" | "slug">) => PortfolioCategory | undefined;
 }
@@ -185,6 +186,24 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
     ],
   );
 
+  const setCategoryActive = useCallback(
+    (id: number, active: boolean) => {
+      const current = events.find((row) => row.id === id);
+      if (!current || current.active === active) return;
+      updateCategory(id, {
+        name: current.name,
+        slug: current.slug,
+        icon: current.icon,
+        headline: current.headline,
+        description: current.description,
+        display_order: current.display_order,
+        active,
+        cover: current.cover,
+      });
+    },
+    [events, updateCategory],
+  );
+
   const deleteCategory = useCallback(
     (id: number) => {
       const current = events.find((row) => row.id === id);
@@ -217,6 +236,7 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
       refresh,
       addCategory,
       updateCategory,
+      setCategoryActive,
       deleteCategory,
       findPortfolioCategory,
     }),
@@ -229,6 +249,7 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
       packagesReady,
       portfolioReady,
       refresh,
+      setCategoryActive,
       updateCategory,
     ],
   );

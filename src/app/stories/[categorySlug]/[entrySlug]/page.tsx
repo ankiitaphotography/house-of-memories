@@ -15,6 +15,7 @@ import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { photoCount } from "@/data/portfolio";
 import { formatDate } from "@/lib/format";
 import { SectionHeading } from "@/components/website/portfolio/PhotoLightbox";
+import { WatermarkedCover } from "@/components/website/WatermarkedMedia";
 import { WebsiteChrome, ink, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 export default function StoryHomePage() {
@@ -59,15 +60,7 @@ export default function StoryHomePage() {
           alignItems: "flex-end",
         }}
       >
-        <Box
-          sx={{
-            position: "absolute",
-            inset: 0,
-            backgroundImage: `url(${entry.cover})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        />
+        <WatermarkedCover src={entry.cover} sx={{ position: "absolute", inset: 0 }} />
         <Box sx={{ position: "absolute", inset: 0, background: "linear-gradient(transparent 20%, rgba(0,0,0,0.78))" }} />
         <Box sx={{ position: "relative", maxWidth: 1200, mx: "auto", width: "100%", px: { xs: 2, md: 3 }, pb: 4 }}>
           <Button component={Link} href={`/stories/${category.slug}`} startIcon={<ArrowBackRoundedIcon />} sx={{ color: "#fff", mb: 2 }}>
@@ -119,16 +112,10 @@ export default function StoryHomePage() {
                     }}
                   >
                     <Box sx={{ overflow: "hidden", borderRadius: 1, height: 220, mb: 1.25 }}>
-                      <Box
+                      <WatermarkedCover
                         className="hom-alb"
-                        sx={{
-                          width: "100%",
-                          height: "100%",
-                          backgroundImage: `url(${section.cover})`,
-                          backgroundSize: "cover",
-                          backgroundPosition: "center",
-                          transition: "transform 420ms ease",
-                        }}
+                        src={section.cover}
+                        sx={{ width: "100%", height: "100%", transition: "transform 420ms ease" }}
                       />
                     </Box>
                     <Typography sx={{ fontFamily: serif, fontSize: 22, fontWeight: 600 }}>{section.name}</Typography>

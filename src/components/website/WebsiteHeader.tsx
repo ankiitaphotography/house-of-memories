@@ -73,7 +73,7 @@ export function WebsiteHeader() {
                 House of Memories
               </Typography>
               <Typography sx={{ fontSize: 10, letterSpacing: "0.16em", textTransform: "uppercase", color: "text.secondary" }}>
-                Photography
+                Studio
               </Typography>
             </Box>
           </Stack>

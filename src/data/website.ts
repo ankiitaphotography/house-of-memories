@@ -121,11 +121,14 @@ export const websiteAbout = {
   still: "https://images.unsplash.com/photo-1520854221256-17451cc331bf?auto=format&fit=crop&w=700&q=80",
 };
 
-export const websitePackages = [
-  { name: "Celebration Mini", price: "₹38,000", detail: "Birthdays and intimate home sessions.", days: "3 hours" },
-  { name: "Cinematic Couple", price: "₹95,000", detail: "Pre-wedding stills and a short film.", days: "6 hours" },
-  { name: "Signature Wedding", price: "₹2,85,000", detail: "Two-day wedding coverage with album.", days: "2 days" },
-];
+/** Home page packages strip — tier IDs point at Website Events packages (live name/price/duration). */
+export const websiteHomePackages = {
+  title: "Packages",
+  subtitle: "Explore full event packages, comparisons, and add-ons.",
+  cta_label: "Explore all packages",
+  cta_url: "/packages",
+  highlights: [{ tier_id: 2 }, { tier_id: 5 }, { tier_id: 3 }],
+};
 
 export const websiteReviews = [
   {
@@ -162,4 +165,5 @@ export const websiteHomeContent: WebsiteHomeContent = {
   stories: websiteStories,
   about: websiteAbout,
   contact: websiteContact,
+  packages: websiteHomePackages,
 };
