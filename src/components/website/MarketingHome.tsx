@@ -32,6 +32,7 @@ import { ServiceMediaCard } from "@/components/website/ServiceMediaCard";
 import { WatermarkedImage } from "@/components/website/WatermarkedMedia";
 import { WebsiteFooter } from "@/components/website/WebsiteFooter";
 import { WebsiteHeader } from "@/components/website/WebsiteHeader";
+import { MarketingHomeLoading } from "@/components/website/MarketingHomeLoading";
 import { websiteReviews, websiteSpecialties, websiteStats } from "@/data/website";
 
 const cream = "#F6F1E8";
@@ -65,18 +66,21 @@ function Photo({ src, alt, sx }: { src: string; alt: string; sx?: object }) {
 
 export function MarketingHome() {
   const { notify } = useFeedback();
-  const { home } = useWebsiteContent();
-  const websiteHero = home.hero;
-  const websiteServices = home.services;
-  const websiteStories = home.stories;
-  const websiteAbout = home.about;
-  const websiteContact = home.contact;
-  const websitePackagesSection = home.packages;
-  const { tiers } = usePackageOfferings();
-  const { categories } = useCategories();
+  const { home, ready: homeReady } = useWebsiteContent();
+  const { tiers, ready: packagesReady } = usePackageOfferings();
+  const { categories, ready: categoriesReady } = useCategories();
+  const synced = homeReady && packagesReady && categoriesReady && home !== null;
+
+  const websiteHero = home?.hero;
+  const websiteServices = home?.services ?? [];
+  const websiteStories = home?.stories ?? [];
+  const websiteAbout = home?.about;
+  const websiteContact = home?.contact;
+  const websitePackagesSection = home?.packages;
   const [form, setForm] = useState({ name: "", email: "", phone: "", event: "Wedding", message: "" });
 
   const homePackageCards = useMemo(() => {
+    if (!websitePackagesSection) return [];
     return websitePackagesSection.highlights
       .map((highlight) => {
         const tier = tiers.find((row) => row.id === highlight.tier_id && row.active);
@@ -86,7 +90,11 @@ export function MarketingHome() {
         return { tier, event, href };
       })
       .filter((row): row is NonNullable<typeof row> => row != null);
-  }, [categories, tiers, websitePackagesSection.highlights]);
+  }, [categories, tiers, websitePackagesSection]);
+
+  if (!synced || !websiteHero || !websiteAbout || !websiteContact || !websitePackagesSection) {
+    return <MarketingHomeLoading />;
+  }
 
   const sendEnquiry = (event: React.FormEvent) => {
     event.preventDefault();
@@ -95,7 +103,13 @@ export function MarketingHome() {
   };
 
   return (
-    <Box sx={{ bgcolor: cream, color: ink, minHeight: "100dvh", display: "flex", flexDirection: "column" }}>
+    <Box
+      component={motion.div}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      sx={{ bgcolor: cream, color: ink, minHeight: "100dvh", display: "flex", flexDirection: "column" }}
+    >
       <WebsiteHeader />
 
       <Box id="home" sx={{ position: "relative", overflow: "hidden", minHeight: { xs: 520, md: 680 }, color: "#fff" }}>

@@ -22,6 +22,7 @@ import { HomePackagesSectionEditor } from "@/components/studio/HomePackagesSecti
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { useWebsiteContent } from "@/components/providers/WebsiteContentProvider";
 import { packageMetaFields } from "@/data/forms";
+import { websiteHomeContent as homeSeed } from "@/data/website";
 import type { WebsiteHomeContent, WebsiteHomeService, WebsiteHomeStory } from "@/types";
 
 type MediaTab = "home" | "packages" | "categories";
@@ -55,12 +56,12 @@ export default function WebsiteMediaPage() {
   const { meta, updateMeta, refresh: refreshPackages } = usePackageOfferings();
   const { categories, refresh: refreshCategories, updateCategory } = useCategories();
   const [tab, setTab] = useState<MediaTab>("home");
-  const [draft, setDraft] = useState<WebsiteHomeContent>(home);
+  const [draft, setDraft] = useState<WebsiteHomeContent>(home ?? homeSeed);
   const [packagesOpen, setPackagesOpen] = useState(false);
   const [categoryDrafts, setCategoryDrafts] = useState<Record<number, string>>({});
 
   useEffect(() => {
-    setDraft(home);
+    if (home) setDraft(home);
   }, [home]);
 
   useEffect(() => {

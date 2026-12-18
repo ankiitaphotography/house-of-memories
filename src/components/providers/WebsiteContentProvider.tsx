@@ -6,7 +6,7 @@ import { useDbDocument } from "@/hooks/useDbCollection";
 import type { WebsiteHomeAbout, WebsiteHomeContent, WebsiteHomePackages } from "@/types";
 
 interface WebsiteContentContextValue {
-  home: WebsiteHomeContent;
+  home: WebsiteHomeContent | null;
   ready: boolean;
   refresh: () => Promise<void>;
   updateHome: (patch: Partial<WebsiteHomeContent> | ((prev: WebsiteHomeContent) => WebsiteHomeContent)) => void;
@@ -57,7 +57,7 @@ function normalizeHome(data: WebsiteHomeContent): WebsiteHomeContent {
 
 export function WebsiteContentProvider({ children }: { children: React.ReactNode }) {
   const { data, ready, refresh, replace } = useDbDocument("website_home", seed);
-  const home = useMemo(() => normalizeHome(data), [data]);
+  const home = useMemo(() => (ready && data !== null ? normalizeHome(data) : null), [data, ready]);
 
   const updateHome = useCallback(
     (patch: Partial<WebsiteHomeContent> | ((prev: WebsiteHomeContent) => WebsiteHomeContent)) => {

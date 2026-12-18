@@ -144,15 +144,16 @@ export function useDbCollection<T extends { id: number }>(collection: StoreColle
 }
 
 export function useDbDocument<T>(collection: StoreCollection, fallback: T) {
-  // Start with fallback only if the API call fails.
-  const [data, setData] = useState<T>(fallback);
+  // Do not paint fallback on first mount — avoids a flash of seed images before the API responds.
+  const [data, setData] = useState<T | null>(null);
   const [ready, setReady] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const dataRef = useRef(data);
+  const dataRef = useRef<T>(fallback);
   const fallbackRef = useRef(fallback);
   fallbackRef.current = fallback;
+
   useEffect(() => {
-    dataRef.current = data;
+    if (data !== null) dataRef.current = data;
   }, [data]);
 
   useEffect(() => {
@@ -200,5 +201,5 @@ export function useDbDocument<T>(collection: StoreCollection, fallback: T) {
     [collection],
   );
 
-  return { data, ready, refreshing, refresh, replace };
+  return { data, ready, refreshing, refresh, replace, fallback };
 }

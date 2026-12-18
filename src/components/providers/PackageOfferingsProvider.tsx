@@ -23,6 +23,7 @@ interface PackageOfferingsContextValue {
   compareRows: PackageCompareRow[];
   addons: PackageAddon[];
   meta: PackageSiteMeta;
+  metaReady: boolean;
   ready: boolean;
   refresh: () => Promise<void>;
   addEvent: (factory: (id: number) => PackageEvent) => void;
@@ -69,11 +70,12 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
     replaceRows: replaceAddons,
   } = useDbCollection("package_addons", addonSeed);
   const {
-    data: meta,
+    data: metaData,
     ready: metaReady,
     refresh: refreshMeta,
     replace: replaceMeta,
   } = useDbDocument("package_meta", metaSeed);
+  const meta = metaData ?? metaSeed;
 
   const refresh = useCallback(async () => {
     await Promise.all([
@@ -201,6 +203,7 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
       compareRows,
       addons,
       meta,
+      metaReady,
       ready: eventsReady && tiersReady && compareReady && addonsReady && metaReady,
       refresh,
       addEvent,
