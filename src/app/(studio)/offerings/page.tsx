@@ -11,6 +11,7 @@ import { useMemo, useState } from "react";
 import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SearchField } from "@/components/common/SearchField";
+import { CoverPreview } from "@/components/common/CoverPreview";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { WebsiteActiveSwitch } from "@/components/common/WebsiteActiveSwitch";
 import { useCategories } from "@/components/providers/CategoriesProvider";
@@ -63,17 +64,10 @@ export default function OfferingsEventsPage() {
                 <Box
                   component={Link}
                   href={`/offerings/${event.id}`}
-                  sx={{
-                    display: "block",
-                    height: 140,
-                    borderRadius: 2.5,
-                    mb: 1.5,
-                    bgcolor: "#E5E7EB",
-                    backgroundImage: `url(${event.cover})`,
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
-                  }}
-                />
+                  sx={{ display: "block", height: 140, borderRadius: 2.5, mb: 1.5, overflow: "hidden" }}
+                >
+                  <CoverPreview src={event.cover} sx={{ width: "100%", height: "100%" }} />
+                </Box>
                 <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 1, px: 0.4 }}>
                   <Box sx={{ minWidth: 0, flex: 1 }}>
                     <Typography sx={{ fontWeight: 800 }}>{event.name}</Typography>

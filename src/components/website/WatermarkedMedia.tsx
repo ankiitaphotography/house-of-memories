@@ -44,78 +44,39 @@ function useImageLoadState(src: string) {
   return failed;
 }
 
-const patternSvg = encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' width='260' height='140' viewBox='0 0 260 140'><text x='8' y='72' transform='rotate(-24 48 72)' font-family='Georgia,serif' font-size='20' font-weight='600' fill='%23141414' fill-opacity='0.2'>${BRAND}</text></svg>`,
-);
-
-const patternSvgLight = encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' width='260' height='140' viewBox='0 0 260 140'><text x='8' y='72' transform='rotate(-24 48 72)' font-family='Georgia,serif' font-size='20' font-weight='600' fill='white' fill-opacity='0.55'>${BRAND}</text></svg>`,
-);
-
-/** Visible overlay on top of photos; `standalone` = no photo loaded (watermark plate only). */
-export function WatermarkOverlay({
-  dense = false,
-  standalone = false,
-}: {
-  dense?: boolean;
-  standalone?: boolean;
-}) {
+/** One watermark per image — bottom-right on photos; centered when the image is missing. */
+export function WatermarkOverlay({ standalone = false }: { dense?: boolean; standalone?: boolean }) {
   return (
-    <>
-      <Box
-        aria-hidden
-        sx={{
-          position: "absolute",
-          inset: 0,
-          pointerEvents: "none",
-          zIndex: 1,
-          opacity: standalone ? 1 : dense ? 0.42 : 0.36,
-          backgroundImage: `url("data:image/svg+xml,${standalone ? patternSvg : patternSvgLight}")`,
-          backgroundRepeat: "repeat",
-        }}
-      />
-      {standalone ? (
-        <Typography
-          aria-hidden
-          sx={{
-            position: "absolute",
-            inset: 0,
-            zIndex: 2,
-            pointerEvents: "none",
-            display: "grid",
-            placeItems: "center",
-            px: 2,
-            textAlign: "center",
-            fontFamily: serif,
-            fontSize: { xs: 18, sm: 22 },
-            fontWeight: 700,
-            color: "rgba(20,20,20,0.55)",
-            letterSpacing: "0.06em",
-          }}
-        >
-          {BRAND}
-        </Typography>
-      ) : (
-        <Typography
-          aria-hidden
-          sx={{
-            position: "absolute",
-            right: 10,
-            bottom: 10,
-            zIndex: 2,
-            pointerEvents: "none",
-            fontFamily: serif,
-            fontSize: { xs: 11, sm: 13 },
-            fontWeight: 700,
-            color: "rgba(255,255,255,0.92)",
-            textShadow: "0 1px 4px rgba(0,0,0,0.55)",
-            letterSpacing: "0.04em",
-          }}
-        >
-          {BRAND}
-        </Typography>
-      )}
-    </>
+    <Typography
+      aria-hidden
+      sx={{
+        position: "absolute",
+        zIndex: 2,
+        pointerEvents: "none",
+        fontFamily: serif,
+        fontWeight: 700,
+        letterSpacing: "0.04em",
+        ...(standalone
+          ? {
+              inset: 0,
+              display: "grid",
+              placeItems: "center",
+              px: 2,
+              textAlign: "center",
+              fontSize: { xs: 18, sm: 22 },
+              color: "rgba(20,20,20,0.5)",
+            }
+          : {
+              right: 10,
+              bottom: 10,
+              fontSize: { xs: 11, sm: 13 },
+              color: "rgba(255,255,255,0.92)",
+              textShadow: "0 1px 4px rgba(0,0,0,0.55)",
+            }),
+      }}
+    >
+      {BRAND}
+    </Typography>
   );
 }
 

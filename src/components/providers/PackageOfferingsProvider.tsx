@@ -9,6 +9,7 @@ import {
   packageTiers as tierSeed,
 } from "@/data/packages";
 import { useDbCollection, useDbDocument } from "@/hooks/useDbCollection";
+import { displayCoverUrl } from "@/lib/coverUrl";
 import type {
   PackageAddon,
   PackageCompareRow,
@@ -43,11 +44,15 @@ const PackageOfferingsContext = createContext<PackageOfferingsContextValue | und
 
 export function PackageOfferingsProvider({ children }: { children: React.ReactNode }) {
   const {
-    rows: events,
+    rows: eventRows,
     ready: eventsReady,
     refresh: refreshEvents,
     replaceRows: replaceEvents,
   } = useDbCollection("package_events", eventSeed);
+  const events = useMemo(
+    () => eventRows.map((row) => ({ ...row, cover: displayCoverUrl(row.cover) })),
+    [eventRows],
+  );
   const {
     rows: tiers,
     ready: tiersReady,
@@ -75,7 +80,10 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
     refresh: refreshMeta,
     replace: replaceMeta,
   } = useDbDocument("package_meta", metaSeed);
-  const meta = metaData ?? metaSeed;
+  const meta = useMemo(() => {
+    const base = metaData ?? metaSeed;
+    return { ...base, hero_image: displayCoverUrl(base.hero_image) };
+  }, [metaData, metaSeed]);
 
   const refresh = useCallback(async () => {
     await Promise.all([
@@ -219,6 +227,7 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
       updateMeta,
     }),
     [
+      eventRows,
       events,
       tiers,
       compareRows,

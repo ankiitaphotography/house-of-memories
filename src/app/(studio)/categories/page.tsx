@@ -14,6 +14,7 @@ import { FormDialog } from "@/components/common/FormDialog";
 import { PageHeader } from "@/components/common/PageHeader";
 import { RowActions } from "@/components/common/RowActions";
 import { SearchField } from "@/components/common/SearchField";
+import { CoverPreview } from "@/components/common/CoverPreview";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { WebsiteActiveSwitch } from "@/components/common/WebsiteActiveSwitch";
 import { useAssignments } from "@/components/providers/AssignmentsProvider";
@@ -23,6 +24,7 @@ import { useEnquiries } from "@/components/providers/EnquiriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { packageEventFields } from "@/data/forms";
+import { displayCoverUrl } from "@/lib/coverUrl";
 
 function slugify(value: string) {
   return value
@@ -110,16 +112,9 @@ export default function CategoriesPage() {
           return (
             <Grid key={category.id} size={{ xs: 12, sm: 6, lg: 4 }}>
               <SurfaceCard sx={{ p: 1.4, height: "100%" }}>
-                <Box
-                  sx={{
-                    height: 140,
-                    borderRadius: 2.5,
-                    mb: 1.5,
-                    bgcolor: "#E5E7EB",
-                    backgroundImage: `url(${category.cover})`,
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
-                  }}
+                <CoverPreview
+                  src={category.cover}
+                  sx={{ height: 140, borderRadius: 2.5, mb: 1.5, overflow: "hidden" }}
                 />
                 <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "flex-start", gap: 1, px: 0.4 }}>
                   <Box sx={{ minWidth: 0, flex: 1 }}>
@@ -175,15 +170,14 @@ export default function CategoriesPage() {
         fields={packageEventFields}
         initialValues={
           selected
-            ? { ...selected, active: selected.active ? "Active" : "Inactive" }
+            ? { ...selected, active: selected.active ? "Active" : "Inactive", cover: displayCoverUrl(selected.cover) }
             : {
                 icon: "Favorite",
                 display_order: categories.length + 1,
                 active: "Active",
                 headline: "",
                 description: "",
-                cover:
-                  "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1400&q=80",
+                cover: "",
               }
         }
         submitLabel={selected ? "Update category" : "Add category"}

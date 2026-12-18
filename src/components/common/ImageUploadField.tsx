@@ -8,7 +8,9 @@ import LinearProgress from "@mui/material/LinearProgress";
 import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useRef, useState } from "react";
+import { CoverPreview } from "@/components/common/CoverPreview";
 import { apiUrl } from "@/lib/api";
+import { displayCoverUrl } from "@/lib/coverUrl";
 
 interface ImageUploadFieldProps {
   label: string;
@@ -62,20 +64,15 @@ export function ImageUploadField({
         {label}
         {required ? " *" : ""}
       </Typography>
-      <Box
+      <CoverPreview
+        src={displayCoverUrl(value)}
         sx={{
           height: previewHeight,
           borderRadius: 2,
           mb: 1.25,
-          bgcolor: "#E5E7EB",
-          backgroundImage: value ? `url(${value})` : "none",
-          backgroundSize: "cover",
-          backgroundPosition: "center",
           border: "1px solid",
           borderColor: shownError ? "error.main" : "divider",
         }}
-        role="img"
-        aria-label={label}
       />
       <input
         ref={inputRef}

@@ -3,10 +3,14 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { displayCoverUrl } from "@/lib/coverUrl";
 import type { PackageEvent, PortfolioCategory } from "@/types";
 
-const DEFAULT_COVER =
-  "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1400&q=80";
+function resolveCover(inputCover: string | undefined, currentCover?: string) {
+  const cleaned = displayCoverUrl((inputCover ?? "").trim());
+  if (cleaned) return cleaned;
+  return displayCoverUrl(currentCover);
+}
 
 export type GlobalCategory = PackageEvent;
 
@@ -95,7 +99,7 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
           id,
           name: event.name,
           slug: event.slug,
-          cover: event.cover || DEFAULT_COVER,
+          cover: displayCoverUrl(event.cover),
           description: event.description,
           display_order: event.display_order,
         }));
@@ -112,7 +116,7 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
           icon: "Camera",
           headline: `${portfolio.name} Photography`,
           description: portfolio.description,
-          cover: portfolio.cover || DEFAULT_COVER,
+          cover: displayCoverUrl(portfolio.cover),
           display_order: portfolio.display_order,
           active: false,
         }));
@@ -122,7 +126,7 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
 
   const addCategory = useCallback(
     (input: CategoryInput) => {
-      const cover = input.cover || DEFAULT_COVER;
+      const cover = resolveCover(input.cover);
       let created: GlobalCategory | null = null;
       addEvent((id) => {
         created = {
@@ -151,7 +155,7 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
     (id: number, input: CategoryInput) => {
       const current = events.find((row) => row.id === id);
       if (!current) return null;
-      const cover = input.cover || current.cover || DEFAULT_COVER;
+      const cover = resolveCover(input.cover, current.cover);
       updateEvent(id, {
         name: input.name,
         slug: input.slug,

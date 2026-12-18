@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { portfolioCategories as categorySeed, portfolioEntries as entrySeed } from "@/data/portfolio";
 import { useDbCollection } from "@/hooks/useDbCollection";
+import { displayCoverUrl } from "@/lib/coverUrl";
 import type { PortfolioCategory, PortfolioEntry, PortfolioPhoto, PortfolioSection } from "@/types";
 
 interface PortfolioContextValue {
@@ -26,15 +27,30 @@ interface PortfolioContextValue {
 
 const PortfolioContext = createContext<PortfolioContextValue | undefined>(undefined);
 
+function sanitizeCategory(category: PortfolioCategory): PortfolioCategory {
+  return { ...category, cover: displayCoverUrl(category.cover) };
+}
+
+function sanitizeEntry(entry: PortfolioEntry): PortfolioEntry {
+  return {
+    ...entry,
+    cover: displayCoverUrl(entry.cover),
+    sections: entry.sections.map((section) => ({
+      ...section,
+      cover: displayCoverUrl(section.cover),
+    })),
+  };
+}
+
 export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const {
-    rows: categories,
+    rows: categoryRows,
     ready: categoriesReady,
     refresh: refreshCategories,
     replaceRows: replaceCategories,
   } = useDbCollection("portfolio_categories", categorySeed);
   const {
-    rows: entries,
+    rows: entryRows,
     ready: entriesReady,
     refresh: refreshEntries,
     addRow: addEntry,
@@ -42,6 +58,9 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     deleteRow: deleteEntry,
     replaceRows: replaceEntries,
   } = useDbCollection("portfolio_entries", entrySeed);
+
+  const categories = useMemo(() => categoryRows.map(sanitizeCategory), [categoryRows]);
+  const entries = useMemo(() => entryRows.map(sanitizeEntry), [entryRows]);
 
   const refresh = useCallback(async () => {
     await Promise.all([refreshCategories(), refreshEntries()]);
