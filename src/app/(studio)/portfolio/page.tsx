@@ -12,6 +12,7 @@ import { motion } from "framer-motion";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AnimatedPage } from "@/components/common/AnimatedPage";
+import { CoverPreview } from "@/components/common/CoverPreview";
 import { FormDialog } from "@/components/common/FormDialog";
 import { PageHeader } from "@/components/common/PageHeader";
 import { RowActions } from "@/components/common/RowActions";
@@ -22,10 +23,17 @@ import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { useCategories } from "@/components/providers/CategoriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
-import { FEATURED_STATUSES, getPortfolioFields } from "@/data/forms";
+import {
+  FEATURED_STATUSES,
+  getPortfolioFields,
+  getPortfolioStoryDetailFields,
+  portfolioEntryFormInitialValues,
+  portfolioEntryFromFormValues,
+  portfolioStoryDetailsFromFormValues,
+} from "@/data/forms";
 import { photoCount } from "@/data/portfolio";
 import { formatDate } from "@/lib/format";
-import type { PortfolioEntry, PortfolioPublishStatus } from "@/types";
+import type { PortfolioEntry } from "@/types";
 
 const MotionCard = motion.create(SurfaceCard);
 
@@ -41,9 +49,11 @@ export default function PortfolioPage() {
   const { names: categoryNames, findPortfolioCategory } = useCategories();
   const { categories, entries, refresh, addEntry, updateEntry, deleteEntry } = usePortfolio();
   const portfolioFields = useMemo(() => getPortfolioFields(categoryNames), [categoryNames]);
+  const storyDetailFields = useMemo(() => getPortfolioStoryDetailFields(categoryNames), [categoryNames]);
   const [query, setQuery] = useState("");
   const [statusTab, setStatusTab] = useState("All");
   const [formOpen, setFormOpen] = useState(false);
+  const [detailsFormOpen, setDetailsFormOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const [selected, setSelected] = useState<PortfolioEntry | null>(null);
 
@@ -122,18 +132,10 @@ export default function PortfolioPage() {
                 <Box
                   component={Link}
                   href={`/portfolio/${item.id}`}
-                  sx={{
-                    display: "block",
-                    height: 168,
-                    borderRadius: 2.5,
-                    mb: 1.6,
-                    overflow: "hidden",
-                    bgcolor: "#E5E7EB",
-                    backgroundImage: `url(${item.cover})`,
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
-                  }}
-                />
+                  sx={{ display: "block", height: 168, borderRadius: 2.5, mb: 1.6, overflow: "hidden" }}
+                >
+                  <CoverPreview src={item.cover} sx={{ width: "100%", height: "100%" }} />
+                </Box>
                 <Stack spacing={1} sx={{ px: 0.6, pb: 0.4 }}>
                   <Stack direction="row" sx={{ justifyContent: "space-between", gap: 1, alignItems: "flex-start" }}>
                     <Box sx={{ minWidth: 0 }}>
@@ -152,6 +154,10 @@ export default function PortfolioPage() {
                       onEdit={() => {
                         setSelected(item);
                         setFormOpen(true);
+                      }}
+                      onEditStoryDetails={() => {
+                        setSelected(item);
+                        setDetailsFormOpen(true);
                       }}
                       onStatus={() => {
                         setSelected(item);
@@ -197,17 +203,20 @@ export default function PortfolioPage() {
         open={formOpen}
         title={selected ? "Edit portfolio entry" : "Add portfolio entry"}
         fields={portfolioFields}
+        maxWidth="md"
         initialValues={
           selected
-            ? {
-                ...selected,
-                featured: selected.featured ? "Featured" : "Regular",
-              }
+            ? portfolioEntryFormInitialValues(selected)
             : {
                 category: categoryNames[0] ?? categories[0]?.name ?? "Wedding",
+                cover: "",
                 featured: "Regular",
                 status: "Draft",
                 event_date: new Date().toISOString().slice(0, 10),
+                photography_team: "",
+                cinematography_team: "",
+                drone: "No",
+                album_type: "Regular Album",
               }
         }
         submitLabel={selected ? "Update entry" : "Add entry"}
@@ -218,36 +227,47 @@ export default function PortfolioPage() {
             findPortfolioCategory(globalMatch) ??
             categories.find((item) => item.name === values.category) ??
             categories[0];
-          const patch = {
-            title: values.title,
-            slug: slugify(values.title),
-            category_id: portfolioCategory?.id ?? 1,
-            category: values.category,
-            event_date: values.event_date,
-            location: values.location,
-            description: values.description,
-            featured: values.featured === "Featured",
-            status: values.status as PortfolioPublishStatus,
-          };
+          const patch = portfolioEntryFromFormValues(
+            values,
+            portfolioCategory?.id ?? 1,
+            selected?.cover,
+          );
           if (selected) {
             updateEntry(selected.id, patch);
             notify("Portfolio entry updated.");
           } else {
             addEntry((id) => ({
               id,
-              cover:
-                portfolioCategory?.cover ??
-                "https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=1200&q=80",
-              photography_team: "",
-              cinematography_team: "",
-              drone: false,
-              album_type: "Regular Album",
               sections: [],
               ...patch,
             }));
             notify("Portfolio entry added with dummy gallery data.");
           }
           setFormOpen(false);
+        }}
+      />
+
+      <FormDialog
+        open={detailsFormOpen}
+        title="Website story details"
+        fields={storyDetailFields}
+        maxWidth="sm"
+        initialValues={selected ? portfolioEntryFormInitialValues(selected) : {}}
+        submitLabel="Save details"
+        onClose={() => setDetailsFormOpen(false)}
+        onSubmit={(values) => {
+          if (!selected) return;
+          const globalMatch = { name: values.category, slug: slugify(values.category) };
+          const portfolioCategory =
+            findPortfolioCategory(globalMatch) ??
+            categories.find((item) => item.name === values.category) ??
+            categories[0];
+          updateEntry(
+            selected.id,
+            portfolioStoryDetailsFromFormValues(values, portfolioCategory?.id ?? selected.category_id),
+          );
+          notify("Story details saved.");
+          setDetailsFormOpen(false);
         }}
       />
 

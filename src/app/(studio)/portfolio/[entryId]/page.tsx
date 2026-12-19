@@ -11,17 +11,29 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { FormDialog } from "@/components/common/FormDialog";
 import { PageHeader } from "@/components/common/PageHeader";
 import { RowActions } from "@/components/common/RowActions";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
+import { PortfolioEntryCoverCard } from "@/components/studio/PortfolioEntryCoverCard";
+import { PortfolioStoryDetailsCard } from "@/components/studio/PortfolioStoryDetailsCard";
+import { CoverPreview } from "@/components/common/CoverPreview";
+import { displayCoverUrl } from "@/lib/coverUrl";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { useCategories } from "@/components/providers/CategoriesProvider";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
-import { getPortfolioSectionFields } from "@/data/forms";
+import {
+  getPortfolioFields,
+  getPortfolioSectionFields,
+  portfolioEntryFormInitialValues,
+  portfolioEntryFromFormValues,
+  portfolioStoryDetailsFromFormValues,
+} from "@/data/forms";
 import { PORTFOLIO_SECTION_TYPES } from "@/data/portfolio";
 import { apiUrl } from "@/lib/api";
+import { sectionDisplayCover } from "@/lib/portfolioMedia";
 import { formatDate } from "@/lib/format";
 import type { PortfolioSection, PortfolioSectionType } from "@/types";
 
@@ -38,9 +50,12 @@ export default function PortfolioEntryDetailPage() {
   const params = useParams<{ entryId: string }>();
   const entryId = Number(params.entryId);
   const { notify } = useFeedback();
-  const { entries, addSection, updateSection, deleteSection } = usePortfolio();
+  const { names: categoryNames, findPortfolioCategory } = useCategories();
+  const { categories, entries, addSection, updateSection, deleteSection, updateEntry } = usePortfolio();
   const entry = entries.find((item) => item.id === entryId);
+  const portfolioFields = useMemo(() => getPortfolioFields(categoryNames), [categoryNames]);
   const [formOpen, setFormOpen] = useState(false);
+  const [entryFormOpen, setEntryFormOpen] = useState(false);
   const [selected, setSelected] = useState<PortfolioSection | null>(null);
 
   if (!entry) {
@@ -92,28 +107,49 @@ export default function PortfolioEntryDetailPage() {
         title={entry.title}
         subtitle={`${entry.category} · ${formatDate(entry.event_date)} · ${entry.location}`}
         action={
-          <Chip
-            label={entry.status}
-            color={entry.status === "Published" ? "success" : "default"}
-            sx={{ fontWeight: 700 }}
-          />
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", flexWrap: "wrap" }}>
+            <Button variant="outlined" size="small" onClick={() => setEntryFormOpen(true)}>
+              Edit story details
+            </Button>
+            <Chip
+              label={entry.status}
+              color={entry.status === "Published" ? "success" : "default"}
+              sx={{ fontWeight: 700 }}
+            />
+          </Stack>
         }
+      />
+
+      <PortfolioEntryCoverCard
+        entry={entry}
+        onChange={(cover) => {
+          updateEntry(entry.id, { cover: displayCoverUrl(cover) });
+          notify(cover ? "Story banner updated." : "Story banner removed.");
+        }}
+      />
+
+      <PortfolioStoryDetailsCard
+        entry={entry}
+        categoryNames={categoryNames}
+        onSave={(values) => {
+          const globalMatch = { name: values.category, slug: slugify(values.category) };
+          const portfolioCategory =
+            findPortfolioCategory(globalMatch) ??
+            categories.find((item) => item.name === values.category) ??
+            categories[0];
+          updateEntry(
+            entry.id,
+            portfolioStoryDetailsFromFormValues(values, portfolioCategory?.id ?? entry.category_id),
+          );
+          notify("Story details saved.");
+        }}
       />
 
       <SurfaceCard sx={{ p: 2, mb: 2.5 }}>
         <Stack direction={{ xs: "column", md: "row" }} spacing={2}>
-          <Box
-            sx={{
-              width: { xs: "100%", md: 220 },
-              height: 140,
-              borderRadius: 2,
-              flexShrink: 0,
-              bgcolor: "#E5E7EB",
-              backgroundImage: `url(${entry.cover})`,
-              backgroundSize: "cover",
-              backgroundPosition: "center",
-            }}
-          />
+          <Box sx={{ width: { xs: "100%", md: 220 }, height: 140, borderRadius: 2, flexShrink: 0, overflow: "hidden" }}>
+            <CoverPreview src={entry.cover} sx={{ width: "100%", height: "100%" }} />
+          </Box>
           <Box sx={{ minWidth: 0 }}>
             <Typography color="text.secondary" sx={{ mb: 1.25 }}>
               {entry.description}
@@ -152,7 +188,7 @@ export default function PortfolioEntryDetailPage() {
                   mb: 1.25,
                   overflow: "hidden",
                   bgcolor: "#E5E7EB",
-                  backgroundImage: `url(${section.cover || section.photos[0]?.url || ""})`,
+                  backgroundImage: `url(${sectionDisplayCover(section)})`,
                   backgroundSize: "cover",
                   backgroundPosition: "center",
                 }}
@@ -202,6 +238,29 @@ export default function PortfolioEntryDetailPage() {
           </Button>
         </SurfaceCard>
       ) : null}
+
+      <FormDialog
+        open={entryFormOpen}
+        title="Edit story details"
+        fields={portfolioFields}
+        initialValues={portfolioEntryFormInitialValues(entry)}
+        submitLabel="Save details"
+        maxWidth="md"
+        onClose={() => setEntryFormOpen(false)}
+        onSubmit={(values) => {
+          const globalMatch = { name: values.category, slug: slugify(values.category) };
+          const portfolioCategory =
+            findPortfolioCategory(globalMatch) ??
+            categories.find((item) => item.name === values.category) ??
+            categories[0];
+          updateEntry(
+            entry.id,
+            portfolioEntryFromFormValues(values, portfolioCategory?.id ?? entry.category_id, entry.cover),
+          );
+          notify("Story details updated.");
+          setEntryFormOpen(false);
+        }}
+      />
 
       <FormDialog
         open={formOpen}

@@ -5,14 +5,29 @@ import Grid from "@mui/material/Grid";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useMemo } from "react";
+import { useCategories } from "@/components/providers/CategoriesProvider";
+import { categoryMatches } from "@/lib/categoryMatch";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { SectionHeading } from "@/components/website/portfolio/PhotoLightbox";
-import { WatermarkedCover } from "@/components/website/WatermarkedMedia";
+import { SiteCover } from "@/components/website/SiteMedia";
 import { WebsiteChrome, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 export default function StoriesHomePage() {
-  const { categories, entries } = usePortfolio();
+  const { categories: globalCategories, findPortfolioCategory } = useCategories();
+  const { entries } = usePortfolio();
   const published = useMemo(() => entries.filter((entry) => entry.status === "Published"), [entries]);
+
+  const visibleCategories = useMemo(() => {
+    const active = globalCategories
+      .filter((category) => category.active)
+      .sort((a, b) => a.display_order - b.display_order);
+    const unique: typeof active = [];
+    for (const category of active) {
+      if (unique.some((row) => categoryMatches(row, category))) continue;
+      unique.push(category);
+    }
+    return unique;
+  }, [globalCategories]);
 
   return (
     <WebsiteChrome>
@@ -24,8 +39,11 @@ export default function StoriesHomePage() {
         />
 
         <Grid container spacing={2}>
-          {categories.map((category) => {
-            const count = published.filter((entry) => entry.category_id === category.id).length;
+          {visibleCategories.map((category) => {
+            const portfolioCategory = findPortfolioCategory(category);
+            const count = portfolioCategory
+              ? published.filter((entry) => entry.category_id === portfolioCategory.id).length
+              : 0;
             return (
               <Grid key={category.id} size={{ xs: 12, sm: 6, md: 4 }}>
                 <Box
@@ -43,7 +61,7 @@ export default function StoriesHomePage() {
                     "&:hover .hom-cta": { letterSpacing: "0.14em" },
                   }}
                 >
-                  <WatermarkedCover
+                  <SiteCover
                     className="hom-cover"
                     src={category.cover}
                     sx={{ position: "absolute", inset: 0, transition: "transform 420ms ease" }}

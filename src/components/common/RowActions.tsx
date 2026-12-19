@@ -7,6 +7,7 @@ import Menu from "@mui/material/Menu";
 import MenuItem from "@mui/material/MenuItem";
 import DeleteOutlineRoundedIcon from "@mui/icons-material/DeleteOutlineRounded";
 import EditRoundedIcon from "@mui/icons-material/EditRounded";
+import LanguageRoundedIcon from "@mui/icons-material/LanguageRounded";
 import FlagRoundedIcon from "@mui/icons-material/FlagRounded";
 import HistoryRoundedIcon from "@mui/icons-material/HistoryRounded";
 import MoreVertRoundedIcon from "@mui/icons-material/MoreVertRounded";
@@ -15,13 +16,21 @@ import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 
 interface RowActionsProps {
   onEdit: () => void;
+  onEditStoryDetails?: () => void;
   onStatus?: () => void;
   onHistory?: () => void;
   onDelete?: () => void;
   deleteLabel?: string;
 }
 
-export function RowActions({ onEdit, onStatus, onHistory, onDelete, deleteLabel }: RowActionsProps) {
+export function RowActions({
+  onEdit,
+  onEditStoryDetails,
+  onStatus,
+  onHistory,
+  onDelete,
+  deleteLabel,
+}: RowActionsProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -67,6 +76,19 @@ export function RowActions({ onEdit, onStatus, onHistory, onDelete, deleteLabel 
           </ListItemIcon>
           <ListItemText>Edit</ListItemText>
         </MenuItem>
+        {onEditStoryDetails ? (
+          <MenuItem
+            onClick={() => {
+              setAnchor(null);
+              onEditStoryDetails();
+            }}
+          >
+            <ListItemIcon>
+              <LanguageRoundedIcon fontSize="small" />
+            </ListItemIcon>
+            <ListItemText>Website story details</ListItemText>
+          </MenuItem>
+        ) : null}
         {onStatus ? (
           <MenuItem
             onClick={() => {

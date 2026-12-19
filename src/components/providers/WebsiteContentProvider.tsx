@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo } from "react";
 import { websiteHomeContent as seed } from "@/data/website";
 import { useDbDocument } from "@/hooks/useDbCollection";
-import type { WebsiteHomeAbout, WebsiteHomeContent, WebsiteHomePackages } from "@/types";
+import type { WebsiteHomeAbout, WebsiteHomeContent, WebsiteHomePackages, WebsiteHomeReview } from "@/types";
 
 interface WebsiteContentContextValue {
   home: WebsiteHomeContent | null;
@@ -37,6 +37,18 @@ function normalizePackages(section: Partial<WebsiteHomePackages> | undefined): W
   };
 }
 
+function normalizeReviews(reviews: WebsiteHomeReview[] | undefined): WebsiteHomeReview[] {
+  const source = reviews?.length ? reviews : seed.reviews;
+  return source.map((item, index) => ({
+    id: item.id ?? index + 1,
+    name: item.name ?? "",
+    event: item.event ?? "",
+    quote: item.quote ?? "",
+    rating: Math.min(5, Math.max(1, Number(item.rating) || 5)),
+    active: item.active !== false,
+  }));
+}
+
 function normalizeHome(data: WebsiteHomeContent): WebsiteHomeContent {
   return {
     ...seed,
@@ -52,6 +64,7 @@ function normalizeHome(data: WebsiteHomeContent): WebsiteHomeContent {
     about: normalizeAbout(data.about),
     contact: { ...seed.contact, ...data.contact },
     packages: normalizePackages(data.packages),
+    reviews: normalizeReviews(data.reviews),
   };
 }
 

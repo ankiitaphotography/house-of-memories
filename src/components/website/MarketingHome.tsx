@@ -29,11 +29,11 @@ import { useWebsiteContent } from "@/components/providers/WebsiteContentProvider
 import { formatINR } from "@/lib/format";
 import { Reveal } from "@/components/website/Reveal";
 import { ServiceMediaCard } from "@/components/website/ServiceMediaCard";
-import { WatermarkedImage } from "@/components/website/WatermarkedMedia";
+import { SiteImage } from "@/components/website/SiteMedia";
 import { WebsiteFooter } from "@/components/website/WebsiteFooter";
 import { WebsiteHeader } from "@/components/website/WebsiteHeader";
 import { MarketingHomeLoading } from "@/components/website/MarketingHomeLoading";
-import { websiteReviews, websiteSpecialties, websiteStats } from "@/data/website";
+import { websiteSpecialties, websiteStats } from "@/data/website";
 
 const cream = "#F6F1E8";
 const ink = "#141414";
@@ -56,7 +56,7 @@ const specialtyIcons: Record<string, typeof FavoriteBorderRoundedIcon> = {
 
 function Photo({ src, alt, sx }: { src: string; alt: string; sx?: object }) {
   return (
-    <WatermarkedImage
+    <SiteImage
       src={src}
       alt={alt}
       sx={{ width: "100%", height: "100%", bgcolor: "#D9D1C4", ...sx }}
@@ -77,6 +77,10 @@ export function MarketingHome() {
   const websiteAbout = home?.about;
   const websiteContact = home?.contact;
   const websitePackagesSection = home?.packages;
+  const websiteReviews = useMemo(
+    () => (home?.reviews ?? []).filter((item) => item.active !== false && item.quote.trim()),
+    [home?.reviews],
+  );
   const [form, setForm] = useState({ name: "", email: "", phone: "", event: "Wedding", message: "" });
 
   const homePackageCards = useMemo(() => {
@@ -399,7 +403,7 @@ export function MarketingHome() {
         </Typography>
         <Grid container spacing={2}>
           {websiteReviews.map((item, index) => (
-            <Grid key={item.name} size={{ xs: 12, md: 4 }}>
+            <Grid key={item.id} size={{ xs: 12, md: 4 }}>
               <Reveal delay={index * 0.08}>
               <Box sx={{ p: 3, bgcolor: "#fff", height: "100%", borderRadius: 1 }}>
                 <Stack direction="row" spacing={0.25} sx={{ mb: 1.5 }}>

@@ -6,7 +6,7 @@ import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import Typography from "@mui/material/Typography";
 import { useMemo, useState } from "react";
-import { WatermarkedImage } from "@/components/website/WatermarkedMedia";
+import { SiteImage } from "@/components/website/SiteMedia";
 import { parseVideoEmbed } from "@/lib/videoEmbed";
 import type { WebsiteHomeService } from "@/types";
 
@@ -52,7 +52,7 @@ export function ServiceMediaCard({ item }: { item: WebsiteHomeService }) {
         </Box>
       ) : (
         <>
-          <WatermarkedImage src={item.image} alt={item.title} sx={{ width: "100%", height: "100%" }} />
+          <SiteImage src={item.image} alt={item.title} sx={{ width: "100%", height: "100%" }} />
           {embedUrl ? (
             <IconButton
               onClick={() => setPlaying(true)}

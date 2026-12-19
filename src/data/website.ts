@@ -132,22 +132,28 @@ export const websiteHomePackages = {
 
 export const websiteReviews = [
   {
+    id: 1,
     name: "Priya & Rahul",
     event: "Wedding",
     quote: "They stayed quiet when it mattered and caught every glance we would have missed.",
     rating: 5,
+    active: true,
   },
   {
+    id: 2,
     name: "Meera & Karan",
     event: "Pre-Wedding",
     quote: "The film felt like us — not a template. We still watch it on Sundays.",
     rating: 5,
+    active: true,
   },
   {
+    id: 3,
     name: "Aditi Bose",
     event: "Baby Shoot",
     quote: "Soft, unhurried, and so kind with a newborn. The album is already a family favourite.",
     rating: 5,
+    active: true,
   },
 ];
 
@@ -166,4 +172,5 @@ export const websiteHomeContent: WebsiteHomeContent = {
   about: websiteAbout,
   contact: websiteContact,
   packages: websiteHomePackages,
+  reviews: websiteReviews,
 };

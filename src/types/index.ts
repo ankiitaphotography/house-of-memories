@@ -270,6 +270,16 @@ export interface WebsiteHomePackages {
   highlights: WebsiteHomePackageHighlight[];
 }
 
+/** Client testimonial on the marketing home “What our clients say” section. */
+export interface WebsiteHomeReview {
+  id: number;
+  name: string;
+  event: string;
+  quote: string;
+  rating: number;
+  active?: boolean;
+}
+
 /** Marketing home banners and section images — edited from studio Website Media. */
 export interface WebsiteHomeContent {
   hero: WebsiteHomeHero;
@@ -278,6 +288,7 @@ export interface WebsiteHomeContent {
   about: WebsiteHomeAbout;
   contact: WebsiteHomeContact;
   packages: WebsiteHomePackages;
+  reviews: WebsiteHomeReview[];
 }
 
 export type PortfolioPublishStatus = "Published" | "Draft";

@@ -25,11 +25,14 @@ interface PackageOfferingsContextValue {
   addons: PackageAddon[];
   meta: PackageSiteMeta;
   metaReady: boolean;
+  tiersReady: boolean;
   ready: boolean;
   refresh: () => Promise<void>;
   addEvent: (factory: (id: number) => PackageEvent) => void;
   updateEvent: (id: number, patch: Partial<PackageEvent>) => void;
   deleteEvent: (id: number) => void;
+  /** Move tiers/compare off duplicateId, then remove the duplicate package event. */
+  mergeEvents: (keeperId: number, duplicateId: number) => void;
   addTier: (factory: (id: number) => PackageTier) => void;
   updateTier: (id: number, patch: Partial<PackageTier>) => void;
   deleteTier: (id: number) => void;
@@ -125,6 +128,26 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
     [replaceCompare, replaceEvents, replaceTiers],
   );
 
+  const mergeEvents = useCallback(
+    (keeperId: number, duplicateId: number) => {
+      if (keeperId === duplicateId) return;
+      replaceTiers((prev) =>
+        prev.map((row) => (row.event_id === duplicateId ? { ...row, event_id: keeperId } : row)),
+      );
+      replaceCompare((prev) => {
+        const keeperHasRows = prev.some((row) => row.event_id === keeperId);
+        const fromDuplicate = prev.filter((row) => row.event_id === duplicateId);
+        const withoutDuplicate = prev.filter((row) => row.event_id !== duplicateId);
+        if (!keeperHasRows && fromDuplicate.length) {
+          return [...withoutDuplicate, ...fromDuplicate.map((row) => ({ ...row, event_id: keeperId }))];
+        }
+        return withoutDuplicate;
+      });
+      replaceEvents((prev) => prev.filter((row) => row.id !== duplicateId));
+    },
+    [replaceCompare, replaceEvents, replaceTiers],
+  );
+
   const updateTier = useCallback(
     (id: number, patch: Partial<PackageTier>) => {
       const current = tiers.find((row) => row.id === id);
@@ -212,11 +235,13 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
       addons,
       meta,
       metaReady,
+      tiersReady,
       ready: eventsReady && tiersReady && compareReady && addonsReady && metaReady,
       refresh,
       addEvent,
       updateEvent,
       deleteEvent,
+      mergeEvents,
       addTier,
       updateTier,
       deleteTier,
@@ -242,6 +267,7 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
       addEvent,
       updateEvent,
       deleteEvent,
+      mergeEvents,
       addTier,
       updateTier,
       deleteTier,

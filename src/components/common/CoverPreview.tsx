@@ -1,9 +1,9 @@
 "use client";
 
-import { WatermarkedCover } from "@/components/website/WatermarkedMedia";
+import { SiteCover } from "@/components/website/SiteMedia";
 import { displayCoverUrl } from "@/lib/coverUrl";
 
-/** Category / event cover — uploaded image only; otherwise single watermark plate. */
+/** Studio / admin cover preview — no watermark. */
 export function CoverPreview({
   src,
   sx,
@@ -16,7 +16,7 @@ export function CoverPreview({
   onClick?: () => void;
 }) {
   return (
-    <WatermarkedCover
+    <SiteCover
       src={displayCoverUrl(src)}
       sx={sx}
       className={className}

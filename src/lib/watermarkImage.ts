@@ -3,19 +3,19 @@ import sharp from "sharp";
 const BRAND = "House of Memories";
 
 function watermarkSvg(width: number, height: number) {
-  const fontSize = Math.max(14, Math.round(Math.min(width, height) * 0.032));
-  const pad = Math.max(12, Math.round(fontSize * 0.85));
-  const x = width - pad;
-  const y = height - pad;
+  const fontSize = Math.max(16, Math.round(Math.min(width, height) * 0.045));
+  const x = width / 2;
+  const y = height / 2;
 
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">
-  <text x="${x}" y="${y}" text-anchor="end" font-family="Georgia, 'Times New Roman', serif"
-    font-size="${fontSize}" font-weight="700" fill="#ffffff" fill-opacity="0.88"
-    stroke="#000000" stroke-opacity="0.4" stroke-width="1.2" paint-order="stroke">${BRAND}</text>
+  <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle"
+    font-family="Georgia, 'Times New Roman', serif" font-size="${fontSize}" font-weight="700"
+    fill="#ffffff" fill-opacity="0.88" stroke="#000000" stroke-opacity="0.35" stroke-width="1.2"
+    paint-order="stroke">${BRAND}</text>
 </svg>`);
 }
 
-/** Burns a single corner watermark into raster uploads (portfolio & site media). */
+/** Burns a single centered watermark into portfolio photo uploads only. */
 export async function watermarkImageBuffer(bytes: Buffer, mime: string): Promise<Buffer> {
   if (mime === "image/gif") return bytes;
 

@@ -16,7 +16,7 @@ import { useMemo, useState } from "react";
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { Reveal } from "@/components/website/Reveal";
 import { PackageIcon } from "@/components/website/packages/packageIcons";
-import { WatermarkedCover } from "@/components/website/WatermarkedMedia";
+import { SiteCover } from "@/components/website/SiteMedia";
 import { WebsiteChrome, cream, ink, serif } from "@/components/website/portfolio/WebsiteChrome";
 import { formatINR } from "@/lib/format";
 
@@ -72,7 +72,7 @@ export default function PackageEventPage() {
   return (
     <WebsiteChrome>
       <Box sx={{ position: "relative", minHeight: { xs: 300, md: 380 }, color: "#fff", display: "flex", alignItems: "flex-end" }}>
-        <WatermarkedCover src={event.cover} sx={{ position: "absolute", inset: 0 }} />
+        <SiteCover src={event.cover} sx={{ position: "absolute", inset: 0 }} />
         <Box sx={{ position: "absolute", inset: 0, background: "linear-gradient(transparent 25%, rgba(0,0,0,0.75))" }} />
         <Box sx={{ position: "relative", maxWidth: 1100, mx: "auto", width: "100%", px: { xs: 2, md: 3 }, pb: 4 }}>
           <Button component={Link} href="/packages" sx={{ color: "#fff", mb: 1.5 }}>
@@ -248,7 +248,7 @@ export default function PackageEventPage() {
                 </Stack>
               </Grid>
               <Grid size={{ xs: 12, md: 5 }}>
-                <WatermarkedCover
+                <SiteCover
                   src={event.cover}
                   sx={{ height: { xs: 240, md: 320 }, borderRadius: 2, overflow: "hidden" }}
                 />

@@ -1,4 +1,5 @@
 import type { FormField } from "@/components/common/FormDialog";
+import { displayCoverUrl } from "@/lib/coverUrl";
 import type {
   BookingStatus,
   BookingType,
@@ -6,6 +7,8 @@ import type {
   PackageEvent,
   PackageTier,
   PaymentStatus,
+  PortfolioEntry,
+  PortfolioPublishStatus,
 } from "@/types";
 
 /** Fallback only — prefer live names from useCategories().names */
@@ -40,7 +43,7 @@ export const ASSIGNMENT_STATUSES = ["Scheduled", "In Progress", "Done"];
 export const ENQUIRY_STATUSES = ["New", "Follow-up", "Converted", "Lost"];
 export const TEAM_ROLES = ["Studio Admin", "Manager", "Photographer", "Videographer", "Editor"];
 export const PORTFOLIO_CATEGORIES = [
-  "Weddings",
+  "Wedding",
   "Pre-Wedding",
   "Engagement",
   "Baby Shoot",
@@ -55,6 +58,112 @@ export const PORTFOLIO_CATEGORIES = [
 ];
 export const FEATURED_STATUSES = ["Featured", "Regular"];
 export const PORTFOLIO_PUBLISH_STATUSES = ["Published", "Draft"];
+export const PORTFOLIO_DRONE_OPTIONS = ["No", "Yes"];
+export const PORTFOLIO_ALBUM_TYPES = ["Regular Album", "Luxury Album", "Photo Book", "Digital Gallery Only"];
+
+function slugifyPortfolioTitle(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+/** Map studio portfolio form values to a portfolio entry patch (public Story → Details tab). */
+export function portfolioEntryFromFormValues(
+  values: Record<string, string>,
+  categoryId: number,
+  previousCover?: string,
+) {
+  const cover = (values.cover ?? "").trim() || displayCoverUrl(previousCover) || "";
+  const title = values.title;
+  return {
+    title,
+    slug: slugifyPortfolioTitle(title),
+    category_id: categoryId,
+    category: values.category,
+    event_date: values.event_date,
+    location: values.location,
+    description: values.description,
+    cover,
+    featured: values.featured === "Featured",
+    status: values.status as PortfolioPublishStatus,
+    photography_team: (values.photography_team ?? "").trim(),
+    cinematography_team: (values.cinematography_team ?? "").trim(),
+    drone: values.drone === "Yes",
+    album_type: (values.album_type ?? "").trim() || "Regular Album",
+  };
+}
+
+export function portfolioEntryFormInitialValues(entry: PortfolioEntry) {
+  return {
+    ...entry,
+    cover: displayCoverUrl(entry.cover),
+    featured: entry.featured ? "Featured" : "Regular",
+    drone: entry.drone ? "Yes" : "No",
+  };
+}
+
+/** Fields for the public story Details tab only (studio menu: Website story details). */
+export function getPortfolioStoryDetailFields(categoryNames: string[]): FormField[] {
+  return [
+    {
+      name: "event_date",
+      label: "Event date",
+      type: "date",
+      section: "Website story details",
+      required: true,
+    },
+    { name: "location", label: "Location", section: "Website story details", required: true },
+    {
+      name: "category",
+      label: "Event type",
+      type: "select",
+      options: categoryNames,
+      section: "Website story details",
+      required: true,
+    },
+    {
+      name: "photography_team",
+      label: "Photography team",
+      section: "Website story details",
+      helperText: "Comma-separated names.",
+    },
+    {
+      name: "cinematography_team",
+      label: "Cinematography team",
+      section: "Website story details",
+    },
+    {
+      name: "drone",
+      label: "Drone coverage",
+      type: "select",
+      options: PORTFOLIO_DRONE_OPTIONS,
+      section: "Website story details",
+      required: true,
+    },
+    {
+      name: "album_type",
+      label: "Album type",
+      type: "select",
+      options: PORTFOLIO_ALBUM_TYPES,
+      section: "Website story details",
+      required: true,
+    },
+  ];
+}
+
+export function portfolioStoryDetailsFromFormValues(values: Record<string, string>, categoryId: number) {
+  return {
+    category_id: categoryId,
+    category: values.category,
+    event_date: values.event_date,
+    location: values.location,
+    photography_team: (values.photography_team ?? "").trim(),
+    cinematography_team: (values.cinematography_team ?? "").trim(),
+    drone: values.drone === "Yes",
+    album_type: (values.album_type ?? "").trim() || "Regular Album",
+  };
+}
 export const ACTIVE_STATUSES = ["Active", "Inactive"];
 export const ENQUIRY_SOURCES = ["Instagram", "Website", "Referral", "WhatsApp", "Walk-in"];
 
@@ -206,20 +315,48 @@ export const deliveryFields: FormField[] = [
 ];
 
 export function getPortfolioFields(categoryNames: string[]): FormField[] {
+  const storyDetails = getPortfolioStoryDetailFields(categoryNames).filter((field) => field.name !== "category");
   return [
-    { name: "title", label: "Client / story title", required: true },
+    { name: "title", label: "Client / story title", section: "Basics", required: true },
     {
       name: "category",
       label: "Category",
       type: "select",
       options: categoryNames,
+      section: "Basics",
       required: true,
     },
-    { name: "event_date", label: "Event date", type: "date", required: true },
-    { name: "location", label: "Location", required: true },
-    { name: "description", label: "Description", type: "textarea", required: true },
-    { name: "featured", label: "Featured", type: "select", options: FEATURED_STATUSES, required: true },
-    { name: "status", label: "Publish status", type: "select", options: PORTFOLIO_PUBLISH_STATUSES, required: true },
+    ...storyDetails,
+    {
+      name: "description",
+      label: "Description",
+      type: "textarea",
+      section: "Publishing",
+      required: true,
+    },
+    {
+      name: "cover",
+      label: "Cover image",
+      type: "image",
+      section: "Publishing",
+      helperText: "Thumbnail on portfolio lists and story pages.",
+    },
+    {
+      name: "featured",
+      label: "Featured",
+      type: "select",
+      options: FEATURED_STATUSES,
+      section: "Publishing",
+      required: true,
+    },
+    {
+      name: "status",
+      label: "Publish status",
+      type: "select",
+      options: PORTFOLIO_PUBLISH_STATUSES,
+      section: "Publishing",
+      required: true,
+    },
   ];
 }
 

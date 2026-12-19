@@ -16,8 +16,8 @@ function makePhotos(prefix: string, urls: string[], tags: string[]): PortfolioPh
 export const portfolioCategories: PortfolioCategory[] = [
   {
     id: 1,
-    name: "Weddings",
-    slug: "weddings",
+    name: "Wedding",
+    slug: "wedding",
     cover: img("photo-1519741497674-611481863552"),
     description: "Full wedding day stories — rituals, laughter, and everything in between.",
     display_order: 1,
@@ -168,7 +168,7 @@ export const portfolioEntries: PortfolioEntry[] = [
     title: "Ankita & Neha",
     slug: "ankita-neha",
     category_id: 1,
-    category: "Weddings",
+    category: "Wedding",
     event_date: "2024-11-23",
     location: "Jaipur, Rajasthan",
     cover: img("photo-1519741497674-611481863552"),
@@ -275,7 +275,7 @@ export const portfolioEntries: PortfolioEntry[] = [
     title: "Ananya & Kunal",
     slug: "ananya-kunal",
     category_id: 1,
-    category: "Weddings",
+    category: "Wedding",
     event_date: "2025-09-20",
     location: "Mumbai, Maharashtra",
     cover: img("photo-1520854221256-17451cc331bf"),

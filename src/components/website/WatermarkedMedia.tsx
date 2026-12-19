@@ -44,35 +44,26 @@ function useImageLoadState(src: string) {
   return failed;
 }
 
-/** One watermark per image — bottom-right on photos; centered when the image is missing. */
-export function WatermarkOverlay({ standalone = false }: { dense?: boolean; standalone?: boolean }) {
+/** Single centered watermark — portfolio / stories only. */
+export function WatermarkOverlay({ muted = false }: { muted?: boolean }) {
   return (
     <Typography
       aria-hidden
       sx={{
         position: "absolute",
+        inset: 0,
         zIndex: 2,
+        display: "grid",
+        placeItems: "center",
         pointerEvents: "none",
         fontFamily: serif,
         fontWeight: 700,
         letterSpacing: "0.04em",
-        ...(standalone
-          ? {
-              inset: 0,
-              display: "grid",
-              placeItems: "center",
-              px: 2,
-              textAlign: "center",
-              fontSize: { xs: 18, sm: 22 },
-              color: "rgba(20,20,20,0.5)",
-            }
-          : {
-              right: 10,
-              bottom: 10,
-              fontSize: { xs: 11, sm: 13 },
-              color: "rgba(255,255,255,0.92)",
-              textShadow: "0 1px 4px rgba(0,0,0,0.55)",
-            }),
+        textAlign: "center",
+        px: 2,
+        fontSize: { xs: 16, sm: 20, md: 24 },
+        color: muted ? "rgba(20,20,20,0.45)" : "rgba(255,255,255,0.9)",
+        textShadow: muted ? "none" : "0 2px 8px rgba(0,0,0,0.45)",
       }}
     >
       {BRAND}
@@ -80,7 +71,7 @@ export function WatermarkOverlay({ standalone = false }: { dense?: boolean; stan
   );
 }
 
-function WatermarkOnlyPlate({ dense, sx }: { dense?: boolean; sx?: object }) {
+function WatermarkOnlyPlate({ sx }: { sx?: object }) {
   return (
     <Box
       sx={{
@@ -92,7 +83,7 @@ function WatermarkOnlyPlate({ dense, sx }: { dense?: boolean; sx?: object }) {
         ...sx,
       }}
     >
-      <WatermarkOverlay dense={dense} standalone />
+      <WatermarkOverlay muted />
     </Box>
   );
 }
@@ -102,13 +93,11 @@ export function WatermarkedImage({
   alt,
   sx,
   fit = "cover",
-  denseWatermark = false,
 }: {
   src: string;
   alt: string;
   sx?: object;
   fit?: "cover" | "contain";
-  denseWatermark?: boolean;
 }) {
   const broken = useImageLoadState(src);
   const [imgError, setImgError] = useState(false);
@@ -125,7 +114,7 @@ export function WatermarkedImage({
       onDragStart={blockSaveAttempt}
     >
       {showFallback ? (
-        <WatermarkOnlyPlate dense={denseWatermark} sx={{ minHeight: "100%" }} />
+        <WatermarkOnlyPlate sx={{ minHeight: "100%" }} />
       ) : (
         <>
           <Box
@@ -136,14 +125,14 @@ export function WatermarkedImage({
             onError={() => setImgError(true)}
             sx={{ width: "100%", height: "100%", objectFit: fit, display: "block", pointerEvents: "none" }}
           />
-          <WatermarkOverlay dense={denseWatermark} />
+          <WatermarkOverlay />
         </>
       )}
     </Box>
   );
 }
 
-/** Full-bleed background image with watermark (cards, heroes). */
+/** Full-bleed background — portfolio stories; one centered watermark. */
 export function WatermarkedCover({
   src,
   sx,
@@ -177,7 +166,7 @@ export function WatermarkedCover({
         ...sx,
       }}
     >
-      <WatermarkOverlay standalone={showFallback} />
+      <WatermarkOverlay muted={showFallback} />
       {children ? <Box sx={{ position: "relative", zIndex: 3 }}>{children}</Box> : null}
     </Box>
   );

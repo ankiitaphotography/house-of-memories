@@ -11,7 +11,10 @@ import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { useCategories } from "@/components/providers/CategoriesProvider";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { entryChosenCover, sectionDisplayCover } from "@/lib/portfolioMedia";
+import { entryBelongsToStoryCategory, resolvePublicStoryCategory } from "@/lib/storyCategory";
 import { photoCount } from "@/data/portfolio";
 import { formatDate } from "@/lib/format";
 import { SectionHeading } from "@/components/website/portfolio/PhotoLightbox";
@@ -20,10 +23,17 @@ import { WebsiteChrome, ink, serif } from "@/components/website/portfolio/Websit
 
 export default function StoryHomePage() {
   const params = useParams<{ categorySlug: string; entrySlug: string }>();
-  const { categories, entries } = usePortfolio();
+  const { categories: globalCategories, findPortfolioCategory } = useCategories();
+  const { categories: portfolioCategories, entries } = usePortfolio();
   const category = useMemo(
-    () => categories.find((item) => item.slug === params.categorySlug),
-    [categories, params.categorySlug],
+    () =>
+      resolvePublicStoryCategory(
+        params.categorySlug,
+        globalCategories,
+        portfolioCategories,
+        findPortfolioCategory,
+      ),
+    [findPortfolioCategory, globalCategories, params.categorySlug, portfolioCategories],
   );
   const entry = useMemo(
     () =>
@@ -32,9 +42,10 @@ export default function StoryHomePage() {
       ),
     [entries, params.entrySlug],
   );
+  const heroCover = entry ? entryChosenCover(entry) : "";
   const [tab, setTab] = useState(0);
 
-  if (!category || !entry || entry.category_id !== category.id) {
+  if (!category || !entry || !entryBelongsToStoryCategory(entry, category)) {
     return (
       <WebsiteChrome>
         <Box sx={{ maxWidth: 720, mx: "auto", px: 2, py: 10, textAlign: "center" }}>
@@ -60,7 +71,7 @@ export default function StoryHomePage() {
           alignItems: "flex-end",
         }}
       >
-        <WatermarkedCover src={entry.cover} sx={{ position: "absolute", inset: 0 }} />
+        <WatermarkedCover src={heroCover} sx={{ position: "absolute", inset: 0 }} />
         <Box sx={{ position: "absolute", inset: 0, background: "linear-gradient(transparent 20%, rgba(0,0,0,0.78))" }} />
         <Box sx={{ position: "relative", maxWidth: 1200, mx: "auto", width: "100%", px: { xs: 2, md: 3 }, pb: 4 }}>
           <Button component={Link} href={`/stories/${category.slug}`} startIcon={<ArrowBackRoundedIcon />} sx={{ color: "#fff", mb: 2 }}>
@@ -72,6 +83,13 @@ export default function StoryHomePage() {
           <Typography sx={{ opacity: 0.86, mt: 1 }}>
             {formatDate(entry.event_date)} · {entry.location}
           </Typography>
+          {entry.photography_team || entry.cinematography_team ? (
+            <Typography sx={{ opacity: 0.78, mt: 0.75, fontSize: 14 }}>
+              {[entry.photography_team && `Photo: ${entry.photography_team}`, entry.cinematography_team && `Film: ${entry.cinematography_team}`]
+                .filter(Boolean)
+                .join(" · ")}
+            </Typography>
+          ) : null}
         </Box>
       </Box>
 
@@ -114,7 +132,7 @@ export default function StoryHomePage() {
                     <Box sx={{ overflow: "hidden", borderRadius: 1, height: 220, mb: 1.25 }}>
                       <WatermarkedCover
                         className="hom-alb"
-                        src={section.cover}
+                        src={sectionDisplayCover(section)}
                         sx={{ width: "100%", height: "100%", transition: "transform 420ms ease" }}
                       />
                     </Box>

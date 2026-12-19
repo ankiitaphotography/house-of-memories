@@ -3,6 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef } from "react";
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { packageEvents as eventSeed } from "@/data/packages";
+import { categoryMatches } from "@/lib/categoryMatch";
 import { displayCoverUrl } from "@/lib/coverUrl";
 import type { PackageEvent, PortfolioCategory } from "@/types";
 
@@ -57,6 +59,8 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
     addEvent,
     updateEvent,
     deleteEvent,
+    mergeEvents,
+    tiersReady,
   } = usePackageOfferings();
   const {
     categories: portfolioCategories,
@@ -67,6 +71,8 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
     deleteCategory: deletePortfolioCategory,
     deleteEntriesByCategoryId,
     renameCategoryLabel,
+    entries: portfolioEntries,
+    updateEntry: updatePortfolioEntry,
   } = usePortfolio();
 
   const refresh = useCallback(async () => {
@@ -75,25 +81,76 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
 
   const findPortfolioCategory = useCallback(
     (category: Pick<GlobalCategory, "name" | "slug">) =>
-      portfolioCategories.find(
-        (row) => row.slug === category.slug || row.name.toLowerCase() === category.name.toLowerCase(),
-      ),
+      portfolioCategories.find((row) => categoryMatches(row, category)),
     [portfolioCategories],
   );
 
   const syncedRef = useRef(false);
   useEffect(() => {
-    if (syncedRef.current || !packagesReady || !portfolioReady) return;
+    if (syncedRef.current || !packagesReady || !portfolioReady || !tiersReady) return;
     syncedRef.current = true;
 
-    const looselyMatched = (left: { name: string; slug: string }, right: { name: string; slug: string }) =>
-      left.slug === right.slug ||
-      left.name.toLowerCase() === right.name.toLowerCase() ||
-      left.slug.replace(/-/g, "") === right.slug.replace(/-/g, "") ||
-      left.name.toLowerCase().replace(/s$/, "") === right.name.toLowerCase().replace(/s$/, "");
+    const mergedEventIds = new Set<number>();
+    for (const event of events) {
+      if (mergedEventIds.has(event.id)) continue;
+      const duplicateEvents = events.filter(
+        (row) => row.id !== event.id && categoryMatches(row, event),
+      );
+      if (duplicateEvents.length === 0) continue;
+
+      const group = [event, ...duplicateEvents];
+      const seed = eventSeed.find((row) => group.some((item) => categoryMatches(row, item)));
+      const keeper =
+        (seed ? group.find((item) => item.slug === seed.slug) : undefined) ??
+        group.slice().sort((a, b) => a.display_order - b.display_order || a.id - b.id)[0];
+
+      for (const duplicate of duplicateEvents) {
+        mergeEvents(keeper.id, duplicate.id);
+        mergedEventIds.add(duplicate.id);
+      }
+      if (seed && (keeper.name !== seed.name || keeper.slug !== seed.slug)) {
+        updateEvent(keeper.id, {
+          name: seed.name,
+          slug: seed.slug,
+        });
+      }
+    }
 
     for (const event of events) {
-      const hasTwin = portfolioCategories.some((row) => looselyMatched(event, row));
+      if (mergedEventIds.has(event.id)) continue;
+      const matches = portfolioCategories.filter((row) => categoryMatches(event, row));
+      if (matches.length > 1) {
+        const keeper = matches.find((row) => row.slug === event.slug) ?? matches[0];
+        for (const duplicate of matches) {
+          if (duplicate.id === keeper.id) continue;
+          for (const entry of portfolioEntries) {
+            if (entry.category_id === duplicate.id) {
+              updatePortfolioEntry(entry.id, { category_id: keeper.id, category: event.name });
+            }
+          }
+          deletePortfolioCategory(duplicate.id);
+        }
+        updatePortfolioCategory(keeper.id, {
+          name: event.name,
+          slug: event.slug,
+          description: event.description,
+          display_order: event.display_order,
+          cover: displayCoverUrl(event.cover) || displayCoverUrl(keeper.cover),
+        });
+      } else if (matches.length === 1) {
+        const keeper = matches[0];
+        if (keeper.name !== event.name || keeper.slug !== event.slug) {
+          updatePortfolioCategory(keeper.id, {
+            name: event.name,
+            slug: event.slug,
+            description: event.description,
+            display_order: event.display_order,
+            cover: displayCoverUrl(event.cover) || displayCoverUrl(keeper.cover),
+          });
+        }
+      }
+
+      const hasTwin = portfolioCategories.some((row) => categoryMatches(event, row));
       if (!hasTwin) {
         addPortfolioCategory((id) => ({
           id,
@@ -106,8 +163,23 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
       }
     }
 
+    for (const entry of portfolioEntries) {
+      const event = events.find((row) =>
+        categoryMatches(row, {
+          name: entry.category,
+          slug: entry.category.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        }),
+      );
+      if (!event) continue;
+      const portfolioCat = portfolioCategories.find((row) => categoryMatches(row, event));
+      if (!portfolioCat) continue;
+      if (entry.category_id !== portfolioCat.id || entry.category !== event.name) {
+        updatePortfolioEntry(entry.id, { category_id: portfolioCat.id, category: event.name });
+      }
+    }
+
     for (const portfolio of portfolioCategories) {
-      const matched = events.some((event) => looselyMatched(event, portfolio));
+      const matched = events.some((event) => categoryMatches(event, portfolio));
       if (!matched) {
         addEvent((id) => ({
           id,
@@ -122,7 +194,21 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
         }));
       }
     }
-  }, [addEvent, addPortfolioCategory, events, packagesReady, portfolioCategories, portfolioReady]);
+  }, [
+    addEvent,
+    addPortfolioCategory,
+    deletePortfolioCategory,
+    events,
+    mergeEvents,
+    packagesReady,
+    portfolioCategories,
+    portfolioEntries,
+    portfolioReady,
+    tiersReady,
+    updateEvent,
+    updatePortfolioCategory,
+    updatePortfolioEntry,
+  ]);
 
   const addCategory = useCallback(
     (input: CategoryInput) => {

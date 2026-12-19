@@ -22,7 +22,7 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import { useTheme } from "@mui/material/styles";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ImageUploadField } from "@/components/common/ImageUploadField";
 import { isMemberBusyOnDate, type DateAssignmentDraft } from "@/components/providers/AssignmentsProvider";
 import { ASSIGNMENT_STATUSES, bookingNeedsAssignments } from "@/data/forms";
@@ -43,6 +43,8 @@ export interface FormField {
   minField?: string;
   disabled?: boolean;
   helperText?: string;
+  /** Renders a heading above this field when it changes (groups long forms). */
+  section?: string;
   onAdd?: (query: string) => void;
 }
 
@@ -297,9 +299,26 @@ export function FormDialog({
     >
       <form onSubmit={handleSubmit}>
         <DialogTitle sx={{ fontWeight: 800 }}>{title}</DialogTitle>
-        <DialogContent sx={{ pt: 1.5 }}>
+        <DialogContent
+          sx={{
+            pt: 1.5,
+            maxHeight: "min(72vh, 720px)",
+            overflowY: "auto",
+          }}
+        >
           <Grid container spacing={2} sx={{ mt: 0.5 }}>
-            {visibleFields.map((field) =>
+            {visibleFields.map((field, fieldIndex) => {
+              const section = field.section;
+              const prevSection = fieldIndex > 0 ? visibleFields[fieldIndex - 1]?.section : undefined;
+              const showSection = section && section !== prevSection;
+              const sectionHeader = showSection ? (
+                <Grid key={`section-${section}`} size={{ xs: 12 }}>
+                  <Typography sx={{ fontWeight: 800, fontSize: 14, color: "text.secondary", pt: fieldIndex ? 1 : 0 }}>
+                    {section}
+                  </Typography>
+                </Grid>
+              ) : null;
+              const fieldNode =
               field.type === "dates" ? (
                 <Grid key={field.name} size={{ xs: 12 }}>
                   <TextField
@@ -440,8 +459,14 @@ export function FormDialog({
                       : null}
                   </TextField>
                 </Grid>
-              ),
-            )}
+              );
+              return (
+                <Fragment key={field.name}>
+                  {sectionHeader}
+                  {fieldNode}
+                </Fragment>
+              );
+            })}
           </Grid>
           {showAssignments ? (
             <Box sx={{ mt: 2.5 }}>

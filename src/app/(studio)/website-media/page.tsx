@@ -19,6 +19,7 @@ import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { useCategories } from "@/components/providers/CategoriesProvider";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
 import { HomePackagesSectionEditor } from "@/components/studio/HomePackagesSectionEditor";
+import { HomeReviewsEditor } from "@/components/studio/HomeReviewsEditor";
 import { usePackageOfferings } from "@/components/providers/PackageOfferingsProvider";
 import { useWebsiteContent } from "@/components/providers/WebsiteContentProvider";
 import { packageMetaFields } from "@/data/forms";
@@ -54,7 +55,7 @@ export default function WebsiteMediaPage() {
   const { notify } = useFeedback();
   const { home, refresh: refreshHome, replaceHome } = useWebsiteContent();
   const { meta, updateMeta, refresh: refreshPackages } = usePackageOfferings();
-  const { categories, refresh: refreshCategories, updateCategory } = useCategories();
+  const { categories, names: categoryNames, refresh: refreshCategories, updateCategory } = useCategories();
   const [tab, setTab] = useState<MediaTab>("home");
   const [draft, setDraft] = useState<WebsiteHomeContent>(home ?? homeSeed);
   const [packagesOpen, setPackagesOpen] = useState(false);
@@ -297,6 +298,12 @@ export default function WebsiteMediaPage() {
               onChange={(packages) => setDraft((prev) => ({ ...prev, packages }))}
             />
           </Box>
+
+          <HomeReviewsEditor
+            value={draft.reviews}
+            eventTypes={categoryNames}
+            onChange={(reviews) => setDraft((prev) => ({ ...prev, reviews }))}
+          />
 
           <Box>
             <Typography sx={{ fontWeight: 800, mb: 1.5 }}>Contact banner</Typography>

@@ -11,17 +11,26 @@ import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo, useState } from "react";
+import { useCategories } from "@/components/providers/CategoriesProvider";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { entryBelongsToStoryCategory, resolvePublicStoryCategory } from "@/lib/storyCategory";
 import { PhotoLightbox, SectionHeading } from "@/components/website/portfolio/PhotoLightbox";
 import { WatermarkedCover } from "@/components/website/WatermarkedMedia";
 import { WebsiteChrome, ink, serif } from "@/components/website/portfolio/WebsiteChrome";
 
 export default function StorySectionPage() {
   const params = useParams<{ categorySlug: string; entrySlug: string; sectionSlug: string }>();
-  const { categories, entries } = usePortfolio();
+  const { categories: globalCategories, findPortfolioCategory } = useCategories();
+  const { categories: portfolioCategories, entries } = usePortfolio();
   const category = useMemo(
-    () => categories.find((item) => item.slug === params.categorySlug),
-    [categories, params.categorySlug],
+    () =>
+      resolvePublicStoryCategory(
+        params.categorySlug,
+        globalCategories,
+        portfolioCategories,
+        findPortfolioCategory,
+      ),
+    [findPortfolioCategory, globalCategories, params.categorySlug, portfolioCategories],
   );
   const entry = useMemo(
     () => entries.find((item) => item.slug === params.entrySlug && item.status === "Published"),
@@ -42,7 +51,7 @@ export default function StorySectionPage() {
     return list.reverse();
   }, [section, sort]);
 
-  if (!category || !entry || !section || entry.category_id !== category.id) {
+  if (!category || !entry || !section || !entryBelongsToStoryCategory(entry, category)) {
     return (
       <WebsiteChrome>
         <Box sx={{ maxWidth: 720, mx: "auto", px: 2, py: 10, textAlign: "center" }}>

@@ -75,7 +75,6 @@ export function PhotoLightbox({ photos, index, onClose, onChange }: PhotoLightbo
               src={photo.url}
               alt={photo.filename}
               fit="contain"
-              denseWatermark
               sx={{ maxWidth: "100%", maxHeight: "70dvh", borderRadius: 1, mx: "auto" }}
             />
             <IconButton

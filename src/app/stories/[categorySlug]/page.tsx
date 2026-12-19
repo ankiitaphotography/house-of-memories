@@ -8,7 +8,10 @@ import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useMemo } from "react";
+import { useCategories } from "@/components/providers/CategoriesProvider";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { entryBelongsToStoryCategory, resolvePublicStoryCategory } from "@/lib/storyCategory";
+import { entryChosenCover } from "@/lib/portfolioMedia";
 import { formatDate } from "@/lib/format";
 import { SectionHeading } from "@/components/website/portfolio/PhotoLightbox";
 import { WatermarkedCover } from "@/components/website/WatermarkedMedia";
@@ -16,15 +19,24 @@ import { WebsiteChrome, ink, serif } from "@/components/website/portfolio/Websit
 
 export default function CategoryStoriesPage() {
   const params = useParams<{ categorySlug: string }>();
-  const { categories, entries } = usePortfolio();
+  const { categories: globalCategories, findPortfolioCategory } = useCategories();
+  const { categories: portfolioCategories, entries } = usePortfolio();
   const category = useMemo(
-    () => categories.find((item) => item.slug === params.categorySlug),
-    [categories, params.categorySlug],
+    () =>
+      resolvePublicStoryCategory(
+        params.categorySlug,
+        globalCategories,
+        portfolioCategories,
+        findPortfolioCategory,
+      ),
+    [findPortfolioCategory, globalCategories, params.categorySlug, portfolioCategories],
   );
   const stories = useMemo(
     () =>
       category
-        ? entries.filter((entry) => entry.category_id === category.id && entry.status === "Published")
+        ? entries.filter(
+            (entry) => entry.status === "Published" && entryBelongsToStoryCategory(entry, category),
+          )
         : [],
     [category, entries],
   );
@@ -83,7 +95,7 @@ export default function CategoryStoriesPage() {
                 <Box sx={{ overflow: "hidden", borderRadius: 1, height: { xs: 220, md: 260 } }}>
                   <WatermarkedCover
                     className="hom-story-img"
-                    src={story.cover}
+                    src={entryChosenCover(story)}
                     sx={{ width: "100%", height: "100%", transition: "transform 420ms ease" }}
                   />
                 </Box>

@@ -27,7 +27,9 @@ import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { useCategories } from "@/components/providers/CategoriesProvider";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
+import { resolvePublicStoryCategory } from "@/lib/storyCategory";
 import { POPULAR_PHOTO_TAGS, PORTFOLIO_SECTION_TYPES } from "@/data/portfolio";
 import { apiUrl } from "@/lib/api";
 import { formatDate } from "@/lib/format";
@@ -41,14 +43,27 @@ export default function PortfolioPhotosPage() {
   const entryId = Number(params.entryId);
   const sectionId = Number(params.sectionId);
   const { notify } = useFeedback();
-  const { categories, entries, updateSection, setSectionPhotos, updateEntry } = usePortfolio();
+  const { categories: globalCategories, findPortfolioCategory } = useCategories();
+  const { categories: portfolioCategories, entries, updateSection, setSectionPhotos, updateEntry } =
+    usePortfolio();
 
   const entry = entries.find((item) => item.id === entryId);
   const section = entry?.sections.find((item) => item.id === sectionId);
-  const categorySlug =
-    categories.find((item) => item.id === entry?.category_id)?.slug ??
-    entry?.category.toLowerCase().replace(/[^a-z0-9]+/g, "-") ??
-    "weddings";
+  const categorySlug = useMemo(() => {
+    if (!entry) return "wedding";
+    const fromPortfolio = portfolioCategories.find((item) => item.id === entry.category_id);
+    if (fromPortfolio) {
+      const resolved = resolvePublicStoryCategory(
+        fromPortfolio.slug,
+        globalCategories,
+        portfolioCategories,
+        findPortfolioCategory,
+      );
+      if (resolved) return resolved.slug;
+    }
+    const global = globalCategories.find((item) => item.name === entry.category);
+    return global?.slug ?? entry.category.toLowerCase().replace(/[^a-z0-9]+/g, "-") ?? "wedding";
+  }, [entry, findPortfolioCategory, globalCategories, portfolioCategories]);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);

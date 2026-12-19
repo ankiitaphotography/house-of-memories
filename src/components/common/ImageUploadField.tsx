@@ -21,6 +21,8 @@ interface ImageUploadFieldProps {
   required?: boolean;
   disabled?: boolean;
   previewHeight?: number;
+  /** When true, server burns centered watermark into uploaded file (portfolio gallery only). */
+  portfolioWatermark?: boolean;
 }
 
 export function ImageUploadField({
@@ -32,6 +34,7 @@ export function ImageUploadField({
   required,
   disabled,
   previewHeight = 140,
+  portfolioWatermark = false,
 }: ImageUploadFieldProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -44,6 +47,7 @@ export function ImageUploadField({
     try {
       const body = new FormData();
       body.append("file", file);
+      if (portfolioWatermark) body.append("portfolio", "true");
       const response = await fetch(apiUrl("/upload"), { method: "POST", body });
       const payload = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
       if (!response.ok || !payload?.url) {
