@@ -27,11 +27,13 @@ import { AnimatedPage } from "@/components/common/AnimatedPage";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SurfaceCard } from "@/components/common/SurfaceCard";
 import { useFeedback } from "@/components/providers/FeedbackProvider";
+import { useImageCrop } from "@/components/providers/ImageCropProvider";
 import { useCategories } from "@/components/providers/CategoriesProvider";
 import { usePortfolio } from "@/components/providers/PortfolioProvider";
 import { resolvePublicStoryCategory } from "@/lib/storyCategory";
 import { POPULAR_PHOTO_TAGS, PORTFOLIO_SECTION_TYPES } from "@/data/portfolio";
 import { apiUrl } from "@/lib/api";
+import { uploadImageFile } from "@/lib/uploadImage";
 import { formatDate } from "@/lib/format";
 import type { PortfolioPhoto, PortfolioSectionType } from "@/types";
 
@@ -43,6 +45,7 @@ export default function PortfolioPhotosPage() {
   const entryId = Number(params.entryId);
   const sectionId = Number(params.sectionId);
   const { notify } = useFeedback();
+  const { cropFile } = useImageCrop();
   const { categories: globalCategories, findPortfolioCategory } = useCategories();
   const { categories: portfolioCategories, entries, updateSection, setSectionPhotos, updateEntry } =
     usePortfolio();
@@ -136,21 +139,18 @@ export default function PortfolioPhotosPage() {
     try {
       for (let index = 0; index < files.length; index += 1) {
         const file = files[index];
-        const body = new FormData();
-        body.append("file", file);
-        const response = await fetch(apiUrl("/upload"), { method: "POST", body });
-        const payload = (await response.json().catch(() => null)) as
-          | { url?: string; filename?: string; size?: number; error?: string }
-          | null;
-        if (!response.ok || !payload?.url) {
-          throw new Error(payload?.error || `Failed to upload ${file.name}`);
+        const cropped = await cropFile(file, { maxOutputWidth: 2400 });
+        if (!cropped) {
+          notify(files.length > 1 ? `Skipped ${file.name}.` : "Upload cancelled.");
+          continue;
         }
+        const url = await uploadImageFile(cropped);
         nextId += 1;
         uploaded.push({
           id: nextId,
-          filename: file.name || payload.filename || `photo-${nextId}.jpg`,
-          url: payload.url,
-          size_mb: Number(((payload.size ?? file.size) / (1024 * 1024)).toFixed(2)),
+          filename: cropped.name || file.name || `photo-${nextId}.jpg`,
+          url,
+          size_mb: Number((cropped.size / (1024 * 1024)).toFixed(2)),
           tags: ["new", "upload"],
         });
         setUploadProgress(Math.round(((index + 1) / files.length) * 100));

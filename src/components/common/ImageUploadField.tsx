@@ -9,8 +9,9 @@ import Stack from "@mui/material/Stack";
 import Typography from "@mui/material/Typography";
 import { useRef, useState } from "react";
 import { CoverPreview } from "@/components/common/CoverPreview";
-import { apiUrl } from "@/lib/api";
+import { useImageCrop } from "@/components/providers/ImageCropProvider";
 import { displayCoverUrl } from "@/lib/coverUrl";
+import { uploadImageFile } from "@/lib/uploadImage";
 
 interface ImageUploadFieldProps {
   label: string;
@@ -23,6 +24,9 @@ interface ImageUploadFieldProps {
   previewHeight?: number;
   /** When true, server burns centered watermark into uploaded file (portfolio gallery only). */
   portfolioWatermark?: boolean;
+  enableCrop?: boolean;
+  cropAspect?: number;
+  maxOutputWidth?: number;
 }
 
 export function ImageUploadField({
@@ -35,7 +39,11 @@ export function ImageUploadField({
   disabled,
   previewHeight = 140,
   portfolioWatermark = false,
+  enableCrop = true,
+  cropAspect,
+  maxOutputWidth = 1920,
 }: ImageUploadFieldProps) {
+  const { cropFile } = useImageCrop();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
@@ -45,15 +53,14 @@ export function ImageUploadField({
     setError("");
     setUploading(true);
     try {
-      const body = new FormData();
-      body.append("file", file);
-      if (portfolioWatermark) body.append("portfolio", "true");
-      const response = await fetch(apiUrl("/upload"), { method: "POST", body });
-      const payload = (await response.json().catch(() => null)) as { url?: string; error?: string } | null;
-      if (!response.ok || !payload?.url) {
-        throw new Error(payload?.error || "Upload failed");
+      let toUpload = file;
+      if (enableCrop) {
+        const cropped = await cropFile(file, { aspect: cropAspect, maxOutputWidth });
+        if (!cropped) return;
+        toUpload = cropped;
       }
-      onChange(payload.url);
+      const url = await uploadImageFile(toUpload, { portfolioWatermark });
+      onChange(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {
@@ -107,7 +114,12 @@ export function ImageUploadField({
       </Stack>
       {uploading ? <LinearProgress sx={{ mt: 1, borderRadius: 99 }} /> : null}
       {shownError || helperText ? (
-        <FormHelperText error={Boolean(shownError)}>{shownError || helperText}</FormHelperText>
+        <FormHelperText error={Boolean(shownError)}>
+          {shownError || helperText}
+          {!shownError && enableCrop ? " You can crop and resize after choosing a file." : null}
+        </FormHelperText>
+      ) : enableCrop && !shownError ? (
+        <FormHelperText>You can crop and resize after choosing a file.</FormHelperText>
       ) : null}
     </Box>
   );

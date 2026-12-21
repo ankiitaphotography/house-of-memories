@@ -36,6 +36,7 @@ interface CategoriesContextValue {
   updateCategory: (id: number, input: CategoryInput) => { previousName: string; nextName: string } | null;
   setCategoryActive: (id: number, active: boolean) => void;
   deleteCategory: (id: number) => { name: string; slug: string } | null;
+  reorderCategories: (orderedIds: number[]) => void;
   findPortfolioCategory: (category: Pick<GlobalCategory, "name" | "slug">) => PortfolioCategory | undefined;
 }
 
@@ -60,6 +61,7 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
     updateEvent,
     deleteEvent,
     mergeEvents,
+    reorderEvents,
     tiersReady,
   } = usePackageOfferings();
   const {
@@ -68,6 +70,7 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
     refresh: refreshPortfolio,
     addCategory: addPortfolioCategory,
     updateCategory: updatePortfolioCategory,
+    reorderCategoryDisplayOrders,
     deleteCategory: deletePortfolioCategory,
     deleteEntriesByCategoryId,
     renameCategoryLabel,
@@ -294,6 +297,23 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
     [events, updateCategory],
   );
 
+  const reorderCategories = useCallback(
+    (orderedIds: number[]) => {
+      reorderEvents(orderedIds);
+      const portfolioOrders: Record<number, number> = {};
+      orderedIds.forEach((eventId, index) => {
+        const event = events.find((row) => row.id === eventId);
+        if (!event) return;
+        const portfolio = findPortfolioCategory(event);
+        if (portfolio) portfolioOrders[portfolio.id] = index + 1;
+      });
+      if (Object.keys(portfolioOrders).length) {
+        reorderCategoryDisplayOrders(portfolioOrders);
+      }
+    },
+    [events, findPortfolioCategory, reorderCategoryDisplayOrders, reorderEvents],
+  );
+
   const deleteCategory = useCallback(
     (id: number) => {
       const current = events.find((row) => row.id === id);
@@ -328,6 +348,7 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
       updateCategory,
       setCategoryActive,
       deleteCategory,
+      reorderCategories,
       findPortfolioCategory,
     }),
     [
@@ -335,6 +356,7 @@ export function CategoriesProvider({ children }: { children: React.ReactNode }) 
       deleteCategory,
       events,
       findPortfolioCategory,
+      reorderCategories,
       names,
       packagesReady,
       portfolioReady,

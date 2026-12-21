@@ -30,6 +30,7 @@ interface PackageOfferingsContextValue {
   refresh: () => Promise<void>;
   addEvent: (factory: (id: number) => PackageEvent) => void;
   updateEvent: (id: number, patch: Partial<PackageEvent>) => void;
+  reorderEvents: (orderedIds: number[]) => void;
   deleteEvent: (id: number) => void;
   /** Move tiers/compare off duplicateId, then remove the duplicate package event. */
   mergeEvents: (keeperId: number, duplicateId: number) => void;
@@ -115,6 +116,26 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
           .map((row) => (row.id === id ? { ...row, ...patch } : row))
           .sort((a, b) => a.display_order - b.display_order),
       );
+    },
+    [replaceEvents],
+  );
+
+  const reorderEvents = useCallback(
+    (orderedIds: number[]) => {
+      if (!orderedIds.length) return;
+      replaceEvents((prev) => {
+        const byId = new Map(prev.map((row) => [row.id, row]));
+        const ordered = orderedIds
+          .map((id, index) => {
+            const row = byId.get(id);
+            return row ? { ...row, display_order: index + 1 } : null;
+          })
+          .filter((row): row is PackageEvent => row != null);
+        const tail = prev
+          .filter((row) => !orderedIds.includes(row.id))
+          .map((row, index) => ({ ...row, display_order: ordered.length + index + 1 }));
+        return [...ordered, ...tail].sort((a, b) => a.display_order - b.display_order);
+      });
     },
     [replaceEvents],
   );
@@ -240,6 +261,7 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
       refresh,
       addEvent,
       updateEvent,
+      reorderEvents,
       deleteEvent,
       mergeEvents,
       addTier,
@@ -266,6 +288,7 @@ export function PackageOfferingsProvider({ children }: { children: React.ReactNo
       refresh,
       addEvent,
       updateEvent,
+      reorderEvents,
       deleteEvent,
       mergeEvents,
       addTier,

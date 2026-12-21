@@ -3,6 +3,7 @@
 import { AuthGuard } from "@/components/common/AuthGuard";
 import { AppShell } from "@/components/layout/AppShell";
 import { AnalyticsProvider } from "@/components/providers/AnalyticsProvider";
+import { ImageCropProvider } from "@/components/providers/ImageCropProvider";
 import { AssignmentsProvider } from "@/components/providers/AssignmentsProvider";
 import { BookingsProvider } from "@/components/providers/BookingsProvider";
 import { ClientsProvider } from "@/components/providers/ClientsProvider";
@@ -24,7 +25,9 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
                   <DeliveriesProvider>
                     <EnquiriesProvider>
                       <AnalyticsProvider>
-                        <AppShell>{children}</AppShell>
+                        <ImageCropProvider>
+                          <AppShell>{children}</AppShell>
+                        </ImageCropProvider>
                       </AnalyticsProvider>
                     </EnquiriesProvider>
                   </DeliveriesProvider>

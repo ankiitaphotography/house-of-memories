@@ -22,6 +22,7 @@ interface PortfolioContextValue {
   setSectionPhotos: (entryId: number, sectionId: number, photos: PortfolioPhoto[]) => void;
   addCategory: (factory: (id: number) => PortfolioCategory) => void;
   updateCategory: (id: number, patch: Partial<PortfolioCategory>) => void;
+  reorderCategoryDisplayOrders: (displayOrderById: Record<number, number>) => void;
   deleteCategory: (id: number) => void;
 }
 
@@ -90,6 +91,19 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
   const deleteCategory = useCallback(
     (id: number) => {
       replaceCategories((prev) => prev.filter((row) => row.id !== id));
+    },
+    [replaceCategories],
+  );
+
+  const reorderCategoryDisplayOrders = useCallback(
+    (displayOrderById: Record<number, number>) => {
+      replaceCategories((prev) =>
+        prev
+          .map((row) =>
+            displayOrderById[row.id] != null ? { ...row, display_order: displayOrderById[row.id] } : row,
+          )
+          .sort((a, b) => a.display_order - b.display_order),
+      );
     },
     [replaceCategories],
   );
@@ -192,6 +206,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       setSectionPhotos,
       addCategory,
       updateCategory,
+      reorderCategoryDisplayOrders,
       deleteCategory,
     }),
     [
@@ -211,6 +226,7 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
       setSectionPhotos,
       addCategory,
       updateCategory,
+      reorderCategoryDisplayOrders,
       deleteCategory,
     ],
   );
