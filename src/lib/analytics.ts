@@ -23,6 +23,13 @@ const STATUS_COLORS: Record<string, string> = {
 
 const REVENUE_STATUSES = new Set(["Confirmed", "In Progress", "Completed", "Awaiting Confirmation"]);
 
+/** Client balance is tracked for these booking statuses (see bookingNeedsClientPayment). */
+const CLIENT_PAYMENT_BOOKING_STATUSES = new Set<Booking["status"]>([
+  "Confirmed",
+  "In Progress",
+  "Completed",
+]);
+
 function monthKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
 }
@@ -138,9 +145,18 @@ export function buildDashboardStats(input: {
     .filter((booking) => REVENUE_STATUSES.has(booking.status))
     .reduce((sum, booking) => sum + Number(booking.amount || 0), 0);
 
-  const pendingPayments = input.payments.reduce((sum, payment) => {
-    const due = Math.max(0, Number(payment.amount || 0) - Number(payment.paid || 0));
-    return sum + due;
+  const paymentByBookingCode = new Map<string, Payment>();
+  for (const payment of input.payments) {
+    if (!payment.booking_code) continue;
+    paymentByBookingCode.set(payment.booking_code, payment);
+  }
+
+  const pendingPayments = input.bookings.reduce((sum, booking) => {
+    if (!CLIENT_PAYMENT_BOOKING_STATUSES.has(booking.status)) return sum;
+    const totalDue = Number(booking.amount || 0);
+    const payment = paymentByBookingCode.get(booking.booking_code);
+    const paid = payment ? Number(payment.paid || 0) : 0;
+    return sum + Math.max(0, totalDue - paid);
   }, 0);
 
   const upcomingEvents = input.bookings.filter((booking) => {

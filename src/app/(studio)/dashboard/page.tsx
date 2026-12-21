@@ -66,6 +66,7 @@ export default function DashboardPage() {
             compactValue={formatINRCompact(stats.pendingPayments)}
             trend={stats.pendingTrend}
             trendTone="warn"
+            hint="Confirmed / in progress / completed"
             delay={0.16}
           />
         </Grid>
